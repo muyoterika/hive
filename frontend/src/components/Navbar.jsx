@@ -8,7 +8,7 @@ import {
   BadgeCheck,
   Settings as SettingsIcon,
 } from "lucide-react";
-import hiveLogo from "../assets/hive-logo.png";
+import hiveLogo from "../assets/hive-logo.PNG";
 import hiveLogoName from "../assets/hive-logo-name.png";
 import { useSession } from "../context/session";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
