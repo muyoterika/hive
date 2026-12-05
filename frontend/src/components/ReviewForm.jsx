@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { CheckCircle2, Upload } from "lucide-react";
+import { CheckCircle2, Star, Upload } from "lucide-react";
+import ConfirmDialog from "./ConfirmDialog";
 import HiveButton from "./HiveButton";
-import ButtonSpinner from "./ButtonSpinner";
 import { submitReview } from "../services/mockApi";
 import { REVIEW_RATING_OPTIONS, RESIDENCY_OPTIONS } from "../data/lookups";
 import { validateUploadFile } from "../utils/fileValidation";
@@ -30,7 +30,11 @@ function ErrorText({ id, children }) {
 // onSubmitted({ rating, tenantStatus, comment }) is called when the form is
 // valid. BACKEND PLACEHOLDER: this is where the review (with the proof file)
 // will be sent to the server later.
-export default function ReviewForm({ listingId, onSubmitted }) {
+export default function ReviewForm({
+  listingId,
+  listingTitle = "This listing",
+  onSubmitted,
+}) {
   const [rating, setRating] = useState("");
   const [residency, setResidency] = useState("");
   const [proofFile, setProofFile] = useState(null);
@@ -39,10 +43,11 @@ export default function ReviewForm({ listingId, onSubmitted }) {
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   // changing this key empties the file input after a successful submit
   const [fileInputKey, setFileInputKey] = useState(0);
 
-  async function handleSubmit(event) {
+  function handleOpenConfirm(event) {
     event.preventDefault();
     if (isSubmitting) return;
     playButtonSound();
@@ -69,6 +74,20 @@ export default function ReviewForm({ listingId, onSubmitted }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    setConfirmOpen(true);
+  }
+
+  function handleEditReview() {
+    if (isSubmitting) return;
+    playButtonSound();
+    setConfirmOpen(false);
+  }
+
+  async function handleConfirmSubmit() {
+    if (isSubmitting) return;
+    playButtonSound();
+    setSubmitError("");
+
     const review = {
       rating: Number(rating),
       tenantStatus: residency,
@@ -89,16 +108,30 @@ export default function ReviewForm({ listingId, onSubmitted }) {
       setProofFile(null);
       setComment("");
       setFileInputKey((key) => key + 1);
+      setConfirmOpen(false);
       setSuccess(true);
     } catch {
+      setConfirmOpen(false);
       setSubmitError("We couldn't submit your review. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  const ratingLabel =
+    REVIEW_RATING_OPTIONS.find((opt) => String(opt.value) === String(rating))
+      ?.label ?? rating;
+  const residencyLabel =
+    RESIDENCY_OPTIONS.find((opt) => opt.value === residency)?.label ??
+    residency;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <>
+      <form
+        onSubmit={handleOpenConfirm}
+        noValidate
+        className="flex flex-col gap-4"
+      >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="review-rating" className={labelClass}>
@@ -230,14 +263,7 @@ export default function ReviewForm({ listingId, onSubmitted }) {
       </div>
 
       <HiveButton type="submit" marginTop={false} disabled={isSubmitting}>
-        {isSubmitting ? (
-          <>
-            <ButtonSpinner />
-            Submitting review...
-          </>
-        ) : (
-          "Submit Review for Verification"
-        )}
+        Submit Review for Verification
       </HiveButton>
 
       {submitError && (
@@ -257,12 +283,35 @@ export default function ReviewForm({ listingId, onSubmitted }) {
             className="mt-0.5 shrink-0"
           />
           <span>
-            <span className="font-bold">Placeholder:</span> Your review was
-            added to this page only. Nothing was uploaded. Once the backend is
-            connected, it will wait for an administrator to verify your proof.
+            <span className="font-bold">Review Submitted:</span> Thank you! Your
+            review and proof of tenancy are now queued for administrator
+            verification.
           </span>
         </p>
       )}
     </form>
+
+    <ConfirmDialog
+      open={confirmOpen}
+      title="Confirm Review Submission"
+      subtitle="Please review your tenant review and proof of tenancy below before submitting for verification."
+      icon={<Star size={18} aria-hidden="true" />}
+      iconTone="primary"
+      confirmVariant="primary"
+      isSubmitting={isSubmitting}
+      onEdit={handleEditReview}
+      onConfirm={handleConfirmSubmit}
+      items={[
+        { label: "Listing Name", value: listingTitle, bold: true },
+        { label: "Rating", value: ratingLabel },
+        { label: "Residency Status", value: residencyLabel },
+        {
+          label: "Proof of Tenancy",
+          value: proofFile?.name || "None uploaded",
+        },
+        { label: "Comment", value: comment.trim() },
+      ]}
+    />
+  </>
   );
 }

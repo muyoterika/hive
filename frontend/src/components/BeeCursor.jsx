@@ -8,9 +8,69 @@ export default function BeeCursor() {
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
     const cursor = cursorRef.current;
+    if (!cursor) return;
+
     document.body.classList.add("bee-cursor-enabled");
 
+    const supportsPopover = "popover" in HTMLElement.prototype;
+
+    function promoteCursorToTopLayer() {
+      if (!supportsPopover || !cursor.isConnected) return;
+      try {
+        if (!cursor.hasAttribute("popover")) {
+          cursor.setAttribute("popover", "manual");
+        }
+        if (cursor.matches(":popover-open")) {
+          cursor.hidePopover();
+        }
+        cursor.showPopover();
+      } catch {
+        // Ignore if element cannot enter top layer yet.
+      }
+    }
+
+    promoteCursorToTopLayer();
+
+    // Re-promote the cursor whenever any <dialog> enters the top layer so the
+    // bee always stays above modal backdrops and dialog cards.
+    const dialogObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (
+          mutation.type === "attributes" &&
+          mutation.target instanceof HTMLDialogElement &&
+          mutation.target.open
+        ) {
+          promoteCursorToTopLayer();
+          break;
+        }
+        if (mutation.type === "childList") {
+          const openedDialog = Array.from(mutation.addedNodes).some(
+            (node) =>
+              node instanceof Element &&
+              (node.matches("dialog[open]") ||
+                Boolean(node.querySelector("dialog[open]"))),
+          );
+          if (openedDialog) {
+            promoteCursorToTopLayer();
+            break;
+          }
+        }
+      }
+    });
+
+    dialogObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+
     function moveCursor(e) {
+      if (e.clientX <= 0 && e.clientY <= 0) {
+        cursor.style.opacity = "0";
+        return;
+      }
+
       const target = e.target;
       if (!(target instanceof Element)) return;
 
@@ -54,6 +114,14 @@ export default function BeeCursor() {
     window.addEventListener("pointerleave", hideCursor);
 
     return () => {
+      dialogObserver.disconnect();
+      if (supportsPopover && cursor.matches(":popover-open")) {
+        try {
+          cursor.hidePopover();
+        } catch {
+          // Ignore cleanup errors on unmount.
+        }
+      }
       document.body.classList.remove("bee-cursor-enabled");
       window.removeEventListener("pointermove", moveCursor);
       window.removeEventListener("blur", hideCursor);

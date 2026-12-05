@@ -6,6 +6,10 @@ require_once 'beestie_access.php';
 
 $is_logged_in       = isset($_SESSION['user_id']);
 $current_user_code  = $is_logged_in ? (int) ($_SESSION['user_code'] ?? 0) : 0;
+$nav_username       = $is_logged_in ? (string) ($_SESSION['username'] ?? $_SESSION['first_name'] ?? 'User') : '';
+$nav_role_label     = $current_user_code === 2 ? 'Keeper' : ($current_user_code === 3 ? 'Admin' : 'Seeker');
+$nav_is_verified    = ($current_user_code === 3);
+$nav_avatar_url     = $is_logged_in ? ($_SESSION['profile_photo_url'] ?? $_SESSION['avatar_url'] ?? '') : '';
 $can_beestie        = false;
 $show_verify_banner = false;
 $has_uploaded_doc   = false;
@@ -23,18 +27,26 @@ if ($is_logged_in) {
 
     // Check live ID/COR verification status for Seekers (1) and Keepers (2)
     if (in_array($current_user_code, [1, 2], true)) {
-        $v_stmt = $conn->prepare("SELECT is_id_verified, id_document_url FROM user WHERE user_id = ? LIMIT 1");
+        $v_stmt = $conn->prepare("SELECT username, is_id_verified, id_document_url FROM user WHERE user_id = ? LIMIT 1");
         $v_stmt->bind_param("i", $act_uid);
         $v_stmt->execute();
         $v_row = $v_stmt->get_result()->fetch_assoc();
         $v_stmt->close();
 
-        if ($v_row && (int)$v_row['is_id_verified'] !== 1) {
-            $show_verify_banner = true;
-            $has_uploaded_doc   = !empty($v_row['id_document_url']);
+        if ($v_row) {
+            if (!empty($v_row['username'])) {
+                $nav_username = $v_row['username'];
+            }
+            $nav_is_verified = ((int) $v_row['is_id_verified'] === 1);
+            if (!$nav_is_verified) {
+                $show_verify_banner = true;
+                $has_uploaded_doc   = !empty($v_row['id_document_url']);
+            }
         }
     }
 }
+
+$nav_initial = $nav_username !== '' ? strtoupper(substr($nav_username, 0, 1)) : 'U';
 
 // Standardized Property Locations (5 Condos + 2 Streets) — synced with post_listing.php & DB ENUM
 $allowed_condos = [
@@ -202,24 +214,38 @@ $stmt->close();
     <meta charset="UTF-8">
     <title>Hive - Hives Hub (Listings)</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f9fafb; color: #1f2937; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 20px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 20px; }
-        .layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
-        .sidebar { background: #fff; padding: 18px; border-radius: 8px; border: 1px solid #e5e7eb; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #FFF6DE; color: #1f2937; }
+        .hub-shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0; gap: 0; }
+        .hub-fixed-top { flex-shrink: 0; }
+        .layout { display: flex; align-items: stretch; flex: 1; min-height: 0; width: 100%; }
+        .sidebar { width: 260px; flex-shrink: 0; background: #FFFCF5; border-radius: 0; border: none; border-right: 1px solid #d6cbbd; display: flex; flex-direction: column; min-height: 0; }
+        .sidebar-header { position: sticky; top: 0; z-index: 10; flex-shrink: 0; border-bottom: 1px solid #d6cbbd; border-radius: 0; }
+        .sidebar-title-block { background: #382314; padding: 16px 20px 14px; }
+        .sidebar-title-block h1 { margin: 0; font-size: 22px; line-height: 1.2; color: #FFF9E8; }
+        .sidebar-title-block p { margin: 4px 0 0; font-size: 12.5px; color: #EAD7B7; }
+        .sidebar-filter-bar { background: #FFF3D0; border-top: 1px solid #B8750D; padding: 10px 20px; text-align: center; }
+        .sidebar-filter-bar h3 { margin: 0; font-size: 16px; color: #70420F; }
+        .sidebar-form { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+        .sidebar-fields { flex: 1; min-height: 0; padding: 6px 20px 16px; }
+        .sidebar-actions { flex-shrink: 0; display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid #d6cbbd; background: #FFFCF5; }
         .sidebar label { display: block; font-weight: bold; margin-top: 12px; font-size: 14px; }
         .sidebar select, .sidebar input[type="number"] { width: 100%; padding: 7px; margin-top: 4px; box-sizing: border-box; }
-        .checkbox-group { max-height: 140px; overflow-y: auto; border: 1px solid #e5e7eb; padding: 8px; margin-top: 4px; border-radius: 4px; font-size: 13px; }
+        .checkbox-group { max-height: 140px; overflow-y: auto; border: 1px solid #e5e7eb; padding: 8px; margin-top: 4px; border-radius: 4px; font-size: 13px; background: #fff; }
         .checkbox-group label { font-weight: normal; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-        .btn { display: inline-block; padding: 9px 14px; background: #f59e0b; color: #fff; text-decoration: none; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; text-align: center; }
-        .btn-secondary { background: #6b7280; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+        .btn { display: inline-block; padding: 9px 14px; background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312); color: #1A141A; text-decoration: none; border: 1px solid #B8750D; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; }
+        .btn:hover { filter: brightness(1.05); }
+        .btn-secondary { background: #6b7280; border-color: #4b5563; color: #fff; }
+        .hub-listings { flex: 1 1 0%; min-width: 0; min-height: 0; padding: 16px 44px 24px 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+        .card { background: #FFFCF5; border: 1px solid #d6cbbd; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(31, 41, 55, 0.05); transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+        .card:hover { border-color: #E59312; box-shadow: 0 8px 20px rgba(142, 89, 21, 0.12); }
         .card img { width: 100%; height: 170px; object-fit: cover; background: #e5e7eb; }
         .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
         .badge { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: bold; background: #fef3c7; color: #92400e; }
         .badge-verified { background: #d1fae5; color: #065f46; }
         .price { font-size: 18px; font-weight: bold; color: #d97706; margin: 8px 0; }
-        .guest-banner { background: #fffbeb; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+        .guest-banner { background: #fffbeb; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
 
         /* Dismissible Verification Status Banner above Hub Listings */
         .verify-banner {
@@ -251,50 +277,42 @@ $stmt->close();
             flex-shrink: 0;
         }
         .verify-close-btn:hover { background: #fde68a; color: #78350f; }
+
+        @media (min-width: 1024px) {
+            html, body { height: 100%; overflow: hidden; }
+            .hub-shell { height: 100vh; height: 100dvh; overflow: hidden; }
+            .layout { overflow: hidden; }
+            .sidebar { height: 100%; }
+            .sidebar-fields { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+            .hub-listings { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+        }
+
+        @media (max-width: 1023px) {
+            .layout { flex-direction: column; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #d6cbbd; }
+            .hub-listings { padding: 16px; }
+        }
     </style>
 </head>
 <body>
-
-<div class="topbar">
-    <nav style="display:flex; align-items:center; gap:16px; font-size:14px;">
-        <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Hives Hub</a>
-
-        <?php if ($is_logged_in): ?>
-            <?php if ($can_beestie): ?>
-                <!-- Available to Seekers AND Keepers with an active 'Sharer' listing -->
-                <a href="beestie.php" style="text-decoration:none; color:#374151;">Find a Beestie!</a>
-            <?php endif; ?>
-
-            <?php if ($current_user_code === 2): ?>
-                <!-- Keeper Links -->
-                <a href="post_listing.php" style="text-decoration:none; color:#374151;">+ Post a Room</a>
-                <a href="my_listings.php" style="text-decoration:none; color:#374151;">My Listings</a>
-            <?php elseif ($current_user_code === 3): ?>
-                <a href="admin_dashboard.php" style="text-decoration:none; color:#374151;">Admin Dashboard</a>
-            <?php endif; ?>
-
-            <?php include 'chat_notifier.php'; ?>
-            <a href="settings.php" style="text-decoration:none; color:#374151; font-weight:bold;">
-                Settings
-            </a>
-        <?php else: ?>
-            <!-- Guest Links -->
-            <a href="login.php" style="text-decoration:none; color:#374151;">Log In</a>
-            <a href="register.php" class="btn" style="padding:6px 12px;">Sign Up</a>
-        <?php endif; ?>
-    </nav>
-</div>
-
-<?php if (!$is_logged_in): ?>
-    <div class="guest-banner">
-        <strong>Guest Preview Mode:</strong> You are viewing up to 25 available listings. <a href="login.php">Log in</a> or <a href="register.php">create an account</a> to view full room details, chat with Keepers, and access "Find a Beestie!".
-    </div>
-<?php endif; ?>
+<div class="hub-shell">
+<header class="hub-fixed-top">
+<?php include 'navbar.php'; ?>
+</header>
 
 <div class="layout">
     <aside class="sidebar">
-        <h3 style="margin-top:0;">Filter Hives</h3>
-        <form method="GET" action="hives_hub.php">
+        <div class="sidebar-header">
+            <div class="sidebar-title-block">
+                <h1>Hives Hub</h1>
+                <p>Find dormitories near PUP Main.</p>
+            </div>
+            <div class="sidebar-filter-bar">
+                <h3>Filter Hives</h3>
+            </div>
+        </div>
+        <form method="GET" action="hives_hub.php" class="sidebar-form">
+            <div class="sidebar-fields">
             <label>Building / Street Location</label>
             <select name="property_name">
                 <option value="">All Locations</option>
@@ -377,7 +395,9 @@ $stmt->close();
                 <?php endforeach; ?>
             </div>
 
-            <div style="margin-top:16px; display:flex; gap:8px;">
+            </div>
+
+            <div class="sidebar-actions">
                 <button type="submit" class="btn" style="flex:1;">Apply</button>
                 <a href="hives_hub.php" class="btn btn-secondary">Reset</a>
             </div>
@@ -385,7 +405,12 @@ $stmt->close();
     </aside>
 
     <!-- LISTINGS GRID -->
-    <main>
+    <main class="hub-listings">
+        <?php if (!$is_logged_in): ?>
+            <div class="guest-banner">
+                <strong>Guest Preview Mode:</strong> You are viewing up to 25 available listings. <a href="login.php">Log in</a> or <a href="register.php">create an account</a> to view full room details, chat with Keepers, and access "Find a Beestie!".
+            </div>
+        <?php endif; ?>
         <?php if ($beestie_locked_msg && $current_user_code === 2): ?>
             <div class="guest-banner" style="margin-bottom:16px;">
                 <strong>Beestie Finder is for Sharer Keepers:</strong> To unlock <em>Find a Beestie!</em> as a Keeper, publish at least one available room listing with Purpose set to <strong>Sharer</strong>.
@@ -457,6 +482,9 @@ $stmt->close();
             </div>
         <?php endif; ?>
     </main>
+
+    <?php $buzzbot_docked = true; include 'chatbot_widget.php'; ?>
+</div>
 </div>
 
 <?php if ($show_verify_banner): ?>
@@ -479,6 +507,5 @@ $stmt->close();
 </script>
 <?php endif; ?>
 
-<?php include 'chatbot_widget.php'; ?>
 </body>
 </html>

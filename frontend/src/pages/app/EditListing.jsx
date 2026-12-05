@@ -93,7 +93,11 @@ export default function EditListing() {
         </Link>
       </div>
 
-      <PageHeader title="Edit Listing" subtitle={listing.title} />
+      <PageHeader
+        title="Edit Listing"
+        subtitle={listing.title}
+        className="hive-hex-header-band rounded-2xl border border-[#3A2510]/12 px-5 py-4"
+      />
 
       {saved ? (
         <section

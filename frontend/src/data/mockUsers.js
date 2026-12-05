@@ -83,6 +83,5 @@ export const MOCK_USER_OPTIONS = [
   { key: "seeker", label: "Seeker" },
   { key: "seekerUnverified", label: "Seeker (not verified yet)" },
   { key: "keeperLessor", label: "Keeper (Lessor only)" },
-  { key: "keeperLessorUnverified", label: "Keeper (Lessor, unverified)" },
   { key: "keeperSharer", label: "Keeper (has Sharer listing)" },
 ];

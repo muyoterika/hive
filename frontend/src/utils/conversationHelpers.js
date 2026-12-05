@@ -23,10 +23,25 @@ export function sortThreads(threads) {
   );
 }
 
+export function isMessageUnread(message, viewerId) {
+  if (message.senderId === viewerId) return false;
+  if (typeof message.isRead === "boolean") return !message.isRead;
+  if (typeof message.is_read === "boolean") return !message.is_read;
+  if ("readAt" in message) return message.readAt == null;
+  if ("read_at" in message) return message.read_at == null;
+  return false;
+}
+
 export function countUnread(thread, viewerId) {
-  return thread.messages.filter(
-    (message) => message.senderId !== viewerId && !message.isRead,
-  ).length;
+  return thread.messages.filter((message) => isMessageUnread(message, viewerId))
+    .length;
+}
+
+export function countTotalUnread(threads, viewerId) {
+  return threads.reduce(
+    (total, thread) => total + countUnread(thread, viewerId),
+    0,
+  );
 }
 
 // Returns a new list where messages from the other person in this thread are
@@ -38,7 +53,17 @@ export function markThreadRead(threads, threadId, viewerId) {
           ...thread,
           messages: thread.messages.map((message) =>
             message.senderId !== viewerId
-              ? { ...message, isRead: true }
+              ? {
+                  ...message,
+                  isRead: true,
+                  ...("is_read" in message ? { is_read: true } : {}),
+                  ...("readAt" in message && message.readAt == null
+                    ? { readAt: new Date().toISOString() }
+                    : {}),
+                  ...("read_at" in message && message.read_at == null
+                    ? { read_at: new Date().toISOString() }
+                    : {}),
+                }
               : message,
           ),
         }

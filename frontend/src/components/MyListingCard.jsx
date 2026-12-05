@@ -24,10 +24,10 @@ const STATUS_CHOICES = [
 ];
 
 const outlineButtonClass =
-  "flex h-11 w-full items-center justify-center rounded-xl border border-[#D3AF85] px-4 text-center font-manrope text-sm font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2";
+  "flex h-10 w-full items-center justify-center rounded-full border border-[#D3AF85] bg-white px-4 text-center font-manrope text-sm font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2";
 
 const selectClass =
-  "h-11 w-full rounded-xl border border-[#D3AF85]/50 bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors focus:border-[#F4B315]";
+  "h-10 w-full rounded-full border border-[#D3AF85]/60 bg-white px-4 font-manrope text-sm text-[#1A141A] outline-none transition-colors focus:border-[#F4B315]";
 
 // One listing in My Listings.
 //   listing        - one item from mockListings.js
@@ -66,19 +66,19 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
   return (
     <article
       aria-labelledby={titleId}
-      className="grid gap-4 rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-3.5 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-4 lg:grid-cols-[13rem_minmax(0,1fr)_15rem]"
+      className="flex w-full flex-col items-stretch justify-between overflow-hidden rounded-2xl border border-[#3A2510]/14 bg-[#FFFDF7] shadow-[0_6px_20px_rgba(66,55,56,0.06)] md:flex-row"
     >
-      {/* Picture */}
-      <div className="overflow-hidden rounded-xl border border-[#D3AF85]/40 sm:self-start">
+      {/* Full-height left thumbnail */}
+      <div className="h-48 w-full shrink-0 overflow-hidden bg-[#FCEEC7] md:h-auto md:min-h-[185px] md:w-64 lg:w-68">
         <ListingImage
           src={listing.photos[0]}
           alt={`Photo of ${listing.title}`}
-          className="aspect-16/10"
+          className="h-full w-full items-center! bg-[#FCEEC7]!"
         />
       </div>
 
-      {/* Details */}
-      <div className="flex min-w-0 flex-col gap-2">
+      {/* Vertically centered listing details */}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-5 py-4.5 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <Tag tone={STATUS_TONES[status] ?? "gray"}>{status}</Tag>
           <span className="font-manrope text-xs text-[#5A5248]">
@@ -124,8 +124,8 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
         </p>
       </div>
 
-      {/* Actions */}
-      <div className="grid min-w-0 content-start gap-2 border-t border-[#D3AF85]/40 pt-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+      {/* Far-right management actions */}
+      <div className="flex w-full shrink-0 flex-col justify-center gap-2 border-t border-[#3A2510]/10 bg-[#FFF9E8]/35 p-4 md:w-62 md:border-t-0 md:border-l md:p-5">
         <Link
           to={`/hives/${listing.id}`}
           onClick={playButtonSound}
@@ -136,7 +136,7 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
         </Link>
 
         {isLocked ? (
-          <p className="rounded-xl border border-dashed border-[#D3AF85] bg-[#FFF9E8] p-3 text-center font-manrope text-xs leading-5 text-[#8E5915] sm:col-span-2 lg:col-span-1">
+          <p className="rounded-xl border border-dashed border-[#D3AF85] bg-[#FFF9E8] p-3 text-center font-manrope text-xs leading-5 text-[#8E5915]">
             Locked by Admin moderation. This listing can&apos;t be edited.
           </p>
         ) : (
@@ -152,7 +152,7 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
 
             <form
               onSubmit={handleUpdate}
-              className="flex flex-col gap-2 sm:col-span-2 lg:col-span-1"
+              className="flex flex-col gap-2"
             >
               <label htmlFor={selectId} className="sr-only">
                 Listing status for {listing.title}
@@ -174,6 +174,7 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
                 type="submit"
                 marginTop={false}
                 disabled={isSaving || selected === status}
+                className="h-10! rounded-full! text-sm"
               >
                 {isSaving ? (
                   <>

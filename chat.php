@@ -2,7 +2,7 @@
 session_start();
 require_once 'db_connect.php';
 require_once 'r2_storage.php';
-require_once 'config_secrets.php';
+require_once 'env_config.php';
 require_once 'mailer.php';
 require_once 'beestie_access.php';
 
@@ -392,11 +392,20 @@ if ($active_thread_id > 0) {
     <title>Hive - Messages</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f3f4f6; color: #1f2937; }
-        .container { max-width: 1120px; margin: 0 auto; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 20px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 18px; }
-        .topbar nav a { text-decoration: none; color: #374151; margin-left: 16px; font-size: 14px; }
-        .topbar nav a.active { color: #d97706; font-weight: bold; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #FFF6DE; color: #1f2937; }
+        .hub-shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+        .hub-fixed-top { flex-shrink: 0; }
+        .hub-workspace { display: flex; align-items: stretch; flex: 1; min-height: 0; width: 100%; }
+        .chat-page-main { flex: 1 1 0%; min-width: 0; min-height: 0; overflow-y: auto; }
+        .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+        @media (min-width: 1024px) {
+            html, body { height: 100%; overflow: hidden; }
+            .hub-shell { height: 100vh; height: 100dvh; overflow: hidden; }
+            .hub-workspace { overflow: hidden; }
+            .chat-page-main { overflow: hidden; display: flex; flex-direction: column; }
+            .chat-page-main .container { flex: 1; min-height: 0; width: 100%; padding: 16px 24px 76px; display: flex; flex-direction: column; }
+            .chat-shell { flex: 1; min-height: 0; height: auto; }
+        }
 
         .alert-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
         .alert-error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
@@ -429,8 +438,23 @@ if ($active_thread_id > 0) {
         .chat-partner img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #e5e7eb; }
         .chat-partner .beestie-header-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; }
         .badge-verified { background: #d1fae5; color: #065f46; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: bold; margin-left: 6px; }
-        .btn-listing-link { padding: 7px 12px; background: #f3f4f6; color: #1f2937; text-decoration: none; border-radius: 6px; font-size: 12.5px; font-weight: bold; white-space: nowrap; border: 1px solid #d1d5db; }
-        .btn-listing-link:hover { background: #e5e7eb; }
+        .btn-listing-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 24px;
+            background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312);
+            color: #1C1917;
+            text-decoration: none;
+            border-radius: 9999px;
+            font-size: 13.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid #B8750D;
+            box-shadow: 0 2px 10px rgba(229, 147, 18, 0.28);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .btn-listing-link:hover { filter: brightness(1.05); transform: translateY(-1px); }
 
         .messages-feed { flex: 1; overflow-y: auto; padding: 18px; background: #f9fafb; display: flex; flex-direction: column; gap: 10px; }
 
@@ -493,26 +517,14 @@ if ($active_thread_id > 0) {
 </head>
 <body>
 
+<div class="hub-shell">
+<header class="hub-fixed-top">
+<?php include 'navbar.php'; ?>
+</header>
+
+<div class="hub-workspace">
+<div class="chat-page-main">
 <div class="container">
-    <div class="topbar">
-        <div>
-            <a href="hives_hub.php" style="text-decoration:none; color:#1f2937; font-size:18px;"><strong>HIVE</strong></a>
-            <span style="font-size:13px; color:#6b7280; margin-left:6px;">Messages</span>
-        </div>
-        <nav>
-            <a href="hives_hub.php">Hives Hub</a>
-            <?php if ($user_code === 1): ?>
-                <a href="beestie.php">Find a Beestie!</a>
-            <?php elseif ($user_code === 2): ?>
-                <a href="post_listing.php">+ Post a Room</a>
-                <a href="my_listings.php">My Listings</a>
-            <?php elseif ($user_code === 3): ?>
-                <a href="admin_dashboard.php">Admin Dashboard</a>
-            <?php endif; ?>
-            <?php include 'chat_notifier.php'; ?>
-            <a href="settings.php"><strong><?= htmlspecialchars($_SESSION['first_name'] ?? 'Settings') ?></strong></a>
-        </nav>
-    </div>
 
     <?php if (!$is_verified_user): ?>
         <div class="alert-warn">
@@ -848,6 +860,10 @@ if ($active_thread_id > 0) {
 </script>
 <?php endif; ?>
 
-<?php include 'chatbot_widget.php'; ?>
+</div>
+
+<?php $buzzbot_docked = true; include 'chatbot_widget.php'; ?>
+</div>
+</div>
 </body>
 </html>

@@ -13,7 +13,13 @@ const labelClass = "font-manrope text-sm font-semibold text-[#423738]";
 //   onChange - onChange(newList)
 //   error    - "required" message from the form
 //   inputId  - id of the file input (the form focuses it on errors)
-export default function PhotoUploader({ photos, onChange, error, inputId }) {
+export default function PhotoUploader({
+  photos,
+  onChange,
+  error,
+  inputId,
+  fillHeight = false,
+}) {
   const [rejected, setRejected] = useState([]);
   const nextId = useRef(0);
   const photosRef = useRef(photos);
@@ -81,7 +87,9 @@ export default function PhotoUploader({ photos, onChange, error, inputId }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      className={`flex flex-col gap-1.5 ${fillHeight ? "min-h-0 flex-1" : ""}`}
+    >
       <span id={`${inputId}-label`} className={labelClass}>
         Upload Room Photos <span aria-hidden="true">*</span>
       </span>
@@ -92,7 +100,13 @@ export default function PhotoUploader({ photos, onChange, error, inputId }) {
 
       <label
         htmlFor={inputId}
-        className={`flex min-h-28 flex-col items-center justify-center rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition focus-within:ring-2 focus-within:ring-[#F4B315]/60 ${
+        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed bg-white px-4 py-4 text-center transition focus-within:ring-2 focus-within:ring-[#F4B315]/60 ${
+          fillHeight
+            ? photos.length > 0
+              ? "min-h-24 shrink-0"
+              : "min-h-40 flex-1"
+            : "min-h-28 py-5"
+        } ${
           atLimit
             ? "cursor-not-allowed opacity-60"
             : "cursor-pointer hover:border-[#E59312] hover:bg-[#FFF9E8]"
@@ -151,7 +165,11 @@ export default function PhotoUploader({ photos, onChange, error, inputId }) {
       {photos.length > 0 && (
         <ul
           aria-label="Selected photos"
-          className="mt-1 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+          className={`mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${
+            fillHeight
+              ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]"
+              : "lg:grid-cols-4"
+          }`}
         >
           {photos.map((photo, index) => (
             <li

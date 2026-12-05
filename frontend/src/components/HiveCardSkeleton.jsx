@@ -5,7 +5,7 @@ export default function HiveCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex w-full flex-col overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)]"
+      className="flex w-full flex-col overflow-clip rounded-2xl border border-[#D3AF85] bg-[#FFFCF5] shadow-[0_6px_18px_rgba(66,55,56,0.07)]"
     >
       <Skeleton className="aspect-2/1 w-full rounded-none" />
 

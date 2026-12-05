@@ -1,9 +1,28 @@
 <?php
-require_once __DIR__ . '/vendor/autoload.php';
-require_once __DIR__ . '/config_secrets.php';
+if (file_exists(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
+require_once __DIR__ . '/env_config.php';
 
 use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
+
+/**
+ * Returns true when Cloudflare R2 object storage credentials are configured.
+ */
+function isR2Configured(): bool
+{
+    $endpoint = (string) hive_config('R2_ENDPOINT', '');
+    $key      = (string) hive_config('R2_ACCESS_KEY_ID', '');
+    $secret   = (string) hive_config('R2_SECRET_ACCESS_KEY', '');
+    $bucket   = (string) hive_config('R2_BUCKET_NAME', '');
+
+    return $endpoint !== ''
+        && strpos($endpoint, 'your_cloudflare_account_id') === false
+        && $key !== '' && $key !== 'your_r2_access_key_id'
+        && $secret !== '' && $secret !== 'your_r2_secret_access_key'
+        && $bucket !== '';
+}
 
 /**
  * Returns a singleton S3Client configured for Cloudflare R2.
@@ -16,11 +35,11 @@ function getR2Client(): S3Client
         $client = new S3Client([
             'region'                  => 'auto',
             'version'                 => 'latest',
-            'endpoint'                => R2_ENDPOINT,
+            'endpoint'                => (string) hive_config('R2_ENDPOINT', ''),
             'use_path_style_endpoint' => true,
             'credentials'             => [
-                'key'    => R2_ACCESS_KEY_ID,
-                'secret' => R2_SECRET_ACCESS_KEY,
+                'key'    => (string) hive_config('R2_ACCESS_KEY_ID', ''),
+                'secret' => (string) hive_config('R2_SECRET_ACCESS_KEY', ''),
             ],
         ]);
     }
@@ -29,13 +48,8 @@ function getR2Client(): S3Client
 }
 
 /**
- * Uploads a local temporary file ($_FILES['...']['tmp_name']) to Cloudflare R2.
- *
- * @param string $tmpFilePath Path to the uploaded temporary file.
- * @param string $folder      Subfolder prefix inside the bucket (e.g., 'ids', 'listings', 'proofs').
- * @param string $extension   Safe lowercase file extension without dot (e.g., 'jpg', 'png', 'pdf').
- * @param string $mimeType    Detected MIME type (e.g., 'image/jpeg', 'application/pdf').
- * @return string|false       Returns the stored R2 object key (e.g., 'ids/cor_6749a1b2.pdf') on success, or false on failure.
+ * Uploads a temporary uploaded file ($_FILES['...']['tmp_name']) to Cloudflare R2
+ * (or returns a safe inline data URI for small images only if UPLOAD_FALLBACK_DATA_URI=1).
  */
 function uploadToR2(string $tmpFilePath, string $folder, string $extension, string $mimeType)
 {
@@ -43,14 +57,25 @@ function uploadToR2(string $tmpFilePath, string $folder, string $extension, stri
         return false;
     }
 
-    $folder = trim($folder, '/');
+    if (!isR2Configured() || !class_exists(S3Client::class)) {
+        if (hive_config('UPLOAD_FALLBACK_DATA_URI', '') === '1' && strpos($mimeType, 'image/') === 0) {
+            $raw = @file_get_contents($tmpFilePath);
+            if ($raw !== false && strlen($raw) <= 512 * 1024) {
+                return 'data:' . $mimeType . ';base64,' . base64_encode($raw);
+            }
+        }
+        error_log('HIVE Storage Error: Cloudflare R2 credentials are not configured for serverless upload.');
+        return false;
+    }
+
+    $folder     = trim($folder, '/');
     $uniqueName = bin2hex(random_bytes(12)) . '.' . strtolower($extension);
-    $objectKey = ($folder !== '' ? $folder . '/' : '') . $uniqueName;
+    $objectKey  = ($folder !== '' ? $folder . '/' : '') . $uniqueName;
 
     try {
         $client = getR2Client();
         $client->putObject([
-            'Bucket'      => R2_BUCKET_NAME,
+            'Bucket'      => (string) hive_config('R2_BUCKET_NAME', ''),
             'Key'         => $objectKey,
             'SourceFile'  => $tmpFilePath,
             'ContentType' => $mimeType,
@@ -64,12 +89,7 @@ function uploadToR2(string $tmpFilePath, string $folder, string $extension, stri
 }
 
 /**
- * Generates a temporary, signed URL so private files (like Seeker CORs and Keeper IDs)
- * can be viewed securely in admin_dashboard.php and settings.php without making the bucket public.
- *
- * @param string|null $storedPath The R2 object key or legacy local path stored in the database.
- * @param string      $expiresIn  Expiration window (default '+15 minutes').
- * @return string|null            Signed URL, legacy local path, or null if empty.
+ * Generates a temporary presigned URL for an R2 key, or returns external/data URLs directly.
  */
 function getR2SignedUrl(?string $storedPath, string $expiresIn = '+15 minutes'): ?string
 {
@@ -77,15 +97,24 @@ function getR2SignedUrl(?string $storedPath, string $expiresIn = '+15 minutes'):
         return null;
     }
 
-    // Backward compatibility: if the record still points to an old local XAMPP file, return it as-is
-    if (strpos($storedPath, 'uploads/') === 0 || file_exists(__DIR__ . '/' . ltrim($storedPath, '/'))) {
+    // External URLs (Cloudinary/CDN) or inline data URIs pass straight through
+    if (preg_match('#^(https?://|data:image/)#i', $storedPath)) {
         return $storedPath;
+    }
+
+    // Backward compatibility: legacy local uploads/ files when present on non-ephemeral local disk
+    if (strpos($storedPath, 'uploads/') === 0 || is_file(__DIR__ . '/' . ltrim($storedPath, '/'))) {
+        return $storedPath;
+    }
+
+    if (!isR2Configured() || !class_exists(S3Client::class)) {
+        return null;
     }
 
     try {
         $client = getR2Client();
         $cmd = $client->getCommand('GetObject', [
-            'Bucket' => R2_BUCKET_NAME,
+            'Bucket' => (string) hive_config('R2_BUCKET_NAME', ''),
             'Key'    => $storedPath,
         ]);
 
@@ -98,27 +127,27 @@ function getR2SignedUrl(?string $storedPath, string $expiresIn = '+15 minutes'):
 }
 
 /**
- * Deletes an object from Cloudflare R2 (or deletes a legacy local file if it starts with 'uploads/').
- *
- * @param string|null $storedPath The R2 object key or legacy local path to delete.
- * @return bool
+ * Deletes an object from Cloudflare R2 (skips external URLs or deletes legacy local files safely).
  */
 function deleteFromR2(?string $storedPath): bool
 {
-    if (empty($storedPath)) {
+    if (empty($storedPath) || preg_match('#^(https?://|data:image/)#i', $storedPath)) {
         return false;
     }
 
-    // Clean up legacy local XAMPP files smoothly during transition
     if (strpos($storedPath, 'uploads/') === 0) {
         $localFullPath = __DIR__ . '/' . ltrim($storedPath, '/');
         return is_file($localFullPath) ? @unlink($localFullPath) : false;
     }
 
+    if (!isR2Configured() || !class_exists(S3Client::class)) {
+        return false;
+    }
+
     try {
         $client = getR2Client();
         $client->deleteObject([
-            'Bucket' => R2_BUCKET_NAME,
+            'Bucket' => (string) hive_config('R2_BUCKET_NAME', ''),
             'Key'    => $storedPath,
         ]);
 

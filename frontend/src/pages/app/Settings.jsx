@@ -15,13 +15,13 @@ import LogoutConfirmModal from "../../components/LogoutConfirmModal";
 // and "Prefer not to say". "Non-binary/Other" would be rejected by the backend.
 const SEX_OPTIONS = ["Female", "Male", "Non-binary/Other", "Prefer not to say"];
 
-const labelClass = "font-manrope text-sm font-semibold text-[#423738]";
+const labelClass = "font-manrope text-xs font-semibold text-[#423738] sm:text-sm";
 
 const editableClass =
-  "h-11 w-full rounded-xl border bg-white px-3.5 font-manrope text-sm text-[#1A141A] outline-none transition-colors focus:border-[#F4B315]";
+  "h-10.5 w-full rounded-xl border bg-white px-3.5 font-manrope text-sm text-[#1A141A] outline-none transition-colors focus:border-[#F4B315]";
 
 const readOnlyClass =
-  "h-11 w-full cursor-not-allowed rounded-xl border border-[#D3AF85]/40 bg-[#423738]/5 px-3.5 font-manrope text-sm text-[#5A5248] outline-none";
+  "h-10 w-full cursor-not-allowed rounded-xl border border-[#D3AF85]/40 bg-[#423738]/5 px-3.5 font-manrope text-sm text-[#5A5248] outline-none";
 
 function ReadOnlyField({ id, label, value }) {
   return (
@@ -50,15 +50,15 @@ function VerificationPanel({ user }) {
 
   if (user.isVerified) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-[#4BB543]/40 bg-[#4BB543]/15 p-4 text-[#1F6B1A]">
+      <div className="flex items-start gap-3 rounded-xl border border-[#4BB543]/40 bg-[#4BB543]/15 p-3.5 text-[#1F6B1A]">
         <CheckCircle2
-          size={20}
+          size={19}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
         <div className="font-manrope">
           <p className="text-sm font-bold">{documentName} Verified</p>
-          <p className="mt-0.5 text-xs leading-5">
+          <p className="mt-0.5 text-xs leading-4.5">
             Your identity is confirmed. All Hive features are unlocked.
           </p>
         </div>
@@ -72,13 +72,13 @@ function VerificationPanel({ user }) {
     : "Messaging, reporting listings, and posting reviews";
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-[#F4B315]/60 bg-[#FFF3D0] p-4 text-[#70420F]">
-      <Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+    <div className="flex items-start gap-3 rounded-xl border border-[#F4B315]/60 bg-[#FFF3D0] p-3.5 text-[#70420F]">
+      <Clock size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
       <div className="font-manrope">
         <p className="text-sm font-bold">
           {waiting ? "Verification pending" : "Verification required"}
         </p>
-        <p className="mt-0.5 text-xs leading-5">
+        <p className="mt-0.5 text-xs leading-4.5">
           {waiting
             ? `An administrator is reviewing your ${documentName}. `
             : `We do not have your ${documentName} on file yet. Please contact the HIVE team at hive1N.pup@gmail.com. `}
@@ -173,192 +173,221 @@ function SettingsForm({ user }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-5 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-7">
-      <h1 className="font-barlow text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
-        Account Settings
-      </h1>
+    <div className="flex w-full flex-col gap-6 rounded-2xl border border-[#3A2510]/14 bg-[#FFFDF7] p-5 shadow-[0_10px_28px_rgba(66,55,56,0.08)] sm:p-7 lg:grid lg:grid-cols-[0.9fr_1.2fr] lg:items-stretch lg:gap-8 lg:px-9 lg:py-7">
+      {/* Left Column: Account Identity, Role, Verification & Read-Only Fields */}
+      <div className="flex min-w-0 flex-col justify-between gap-4">
+        <div>
+          <h1 className="font-barlow text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
+            Account Settings
+          </h1>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-manrope text-sm text-[#423738]">Role:</span>
-        <Tag tone="honey">{isKeeper ? "Keeper" : "Seeker"}</Tag>
-        {user.isVerified ? (
-          <Tag tone="green">{isKeeper ? "ID Verified" : "COR Verified"}</Tag>
-        ) : (
-          <Tag tone="gray">Not verified yet</Tag>
-        )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span className="font-manrope text-sm text-[#423738]">Role:</span>
+            <Tag tone="honey">{isKeeper ? "Keeper" : "Seeker"}</Tag>
+            {user.isVerified ? (
+              <Tag tone="green">{isKeeper ? "ID Verified" : "COR Verified"}</Tag>
+            ) : (
+              <Tag tone="gray">Not verified yet</Tag>
+            )}
+          </div>
+
+          <div className="mt-3.5">
+            <VerificationPanel user={user} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5 border-t border-[#D3AF85]/35 pt-4">
+          <ReadOnlyField
+            id="settings-username"
+            label="Username"
+            value={user.username}
+          />
+          <ReadOnlyField
+            id="settings-email"
+            label="Email"
+            value={user.email}
+          />
+          <ReadOnlyField
+            id="settings-contact"
+            label="Contact Number"
+            value={user.contactNo}
+          />
+
+          <p className="pt-0.5 font-manrope text-xs leading-4.5 text-[#5A5248]">
+            Username, email, and contact number cannot be changed here.
+          </p>
+        </div>
       </div>
 
-      <div className="mt-4">
-        <VerificationPanel user={user} />
-      </div>
-
+      {/* Right Column: Editable Personal Details & Side-by-Side Action Buttons */}
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mt-5 flex flex-col gap-4"
+        className="flex min-w-0 flex-col justify-between gap-5 border-t border-[#D3AF85]/35 pt-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
       >
-        <ReadOnlyField
-          id="settings-username"
-          label="Username"
-          value={user.username}
-        />
-        <ReadOnlyField id="settings-email" label="Email" value={user.email} />
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="settings-first-name" className={labelClass}>
-            First Name
-          </label>
-          <input
-            id="settings-first-name"
-            type="text"
-            autoComplete="given-name"
-            maxLength={50}
-            value={firstName}
-            onChange={edit(setFirstName)}
-            aria-invalid={Boolean(errors.firstName)}
-            aria-describedby={
-              errors.firstName ? "settings-first-name-error" : undefined
-            }
-            className={`${editableClass} ${
-              errors.firstName
-                ? "border-red-500 ring-2 ring-red-500/20"
-                : "border-[#D3AF85]/50"
-            }`}
-          />
-          {errors.firstName && (
-            <p
-              id="settings-first-name-error"
-              role="alert"
-              className="font-manrope text-xs text-red-600"
-            >
-              {errors.firstName}
+        <div className="flex flex-col gap-4">
+          <div className="border-b border-[#D3AF85]/35 pb-2">
+            <h2 className="font-barlow text-xl font-bold text-[#8E5915]">
+              Personal Details
+            </h2>
+            <p className="mt-0.5 font-manrope text-xs text-[#5A5248]">
+              Update your profile display details below.
             </p>
-          )}
-        </div>
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="settings-last-name" className={labelClass}>
-            Last Name
-          </label>
-          <input
-            id="settings-last-name"
-            type="text"
-            autoComplete="family-name"
-            maxLength={50}
-            value={lastName}
-            onChange={edit(setLastName)}
-            aria-invalid={Boolean(errors.lastName)}
-            aria-describedby={
-              errors.lastName ? "settings-last-name-error" : undefined
-            }
-            className={`${editableClass} ${
-              errors.lastName
-                ? "border-red-500 ring-2 ring-red-500/20"
-                : "border-[#D3AF85]/50"
-            }`}
-          />
-          {errors.lastName && (
-            <p
-              id="settings-last-name-error"
-              role="alert"
-              className="font-manrope text-xs text-red-600"
-            >
-              {errors.lastName}
-            </p>
-          )}
-        </div>
-
-        <ReadOnlyField
-          id="settings-contact"
-          label="Contact Number"
-          value={user.contactNo}
-        />
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="settings-sex" className={labelClass}>
-            Sex
-          </label>
-          <select
-            id="settings-sex"
-            value={sex}
-            onChange={edit(setSex)}
-            aria-invalid={Boolean(errors.sex)}
-            aria-describedby={errors.sex ? "settings-sex-error" : undefined}
-            className={`${editableClass} ${
-              errors.sex
-                ? "border-red-500 ring-2 ring-red-500/20"
-                : "border-[#D3AF85]/50"
-            }`}
-          >
-            {SEX_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          {errors.sex && (
-            <p
-              id="settings-sex-error"
-              role="alert"
-              className="font-manrope text-xs text-red-600"
-            >
-              {errors.sex}
-            </p>
-          )}
-        </div>
-
-        <p className="font-manrope text-xs leading-5 text-[#5A5248]">
-          Username, email, and contact number cannot be changed here.
-        </p>
-
-        {errors.form && (
-          <p role="alert" className="font-manrope text-xs text-red-600">
-            {errors.form}
-          </p>
-        )}
-
-        {status === "saved" && (
-          <p
-            role="status"
-            className="flex items-center gap-2 rounded-xl bg-[#4BB543]/15 px-3 py-2 font-manrope text-sm font-semibold text-[#1F6B1A]"
-          >
-            <CheckCircle2 size={18} aria-hidden="true" />
-            Changes saved.
-          </p>
-        )}
-
-        <HiveButton
-          type="submit"
-          marginTop={false}
-          disabled={!dirty || status === "saving"}
-        >
-          {status === "saving" ? (
-            <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-                aria-hidden="true"
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="settings-first-name" className={labelClass}>
+                First Name
+              </label>
+              <input
+                id="settings-first-name"
+                type="text"
+                autoComplete="given-name"
+                maxLength={50}
+                value={firstName}
+                onChange={edit(setFirstName)}
+                aria-invalid={Boolean(errors.firstName)}
+                aria-describedby={
+                  errors.firstName ? "settings-first-name-error" : undefined
+                }
+                className={`${editableClass} ${
+                  errors.firstName
+                    ? "border-red-500 ring-2 ring-red-500/20"
+                    : "border-[#D3AF85]/50"
+                }`}
               />
-              Saving...
-            </>
-          ) : (
-            "Save Changes"
+              {errors.firstName && (
+                <p
+                  id="settings-first-name-error"
+                  role="alert"
+                  className="font-manrope text-xs text-red-600"
+                >
+                  {errors.firstName}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="settings-last-name" className={labelClass}>
+                Last Name
+              </label>
+              <input
+                id="settings-last-name"
+                type="text"
+                autoComplete="family-name"
+                maxLength={50}
+                value={lastName}
+                onChange={edit(setLastName)}
+                aria-invalid={Boolean(errors.lastName)}
+                aria-describedby={
+                  errors.lastName ? "settings-last-name-error" : undefined
+                }
+                className={`${editableClass} ${
+                  errors.lastName
+                    ? "border-red-500 ring-2 ring-red-500/20"
+                    : "border-[#D3AF85]/50"
+                }`}
+              />
+              {errors.lastName && (
+                <p
+                  id="settings-last-name-error"
+                  role="alert"
+                  className="font-manrope text-xs text-red-600"
+                >
+                  {errors.lastName}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="settings-sex" className={labelClass}>
+              Sex
+            </label>
+            <select
+              id="settings-sex"
+              value={sex}
+              onChange={edit(setSex)}
+              aria-invalid={Boolean(errors.sex)}
+              aria-describedby={errors.sex ? "settings-sex-error" : undefined}
+              className={`${editableClass} ${
+                errors.sex
+                  ? "border-red-500 ring-2 ring-red-500/20"
+                  : "border-[#D3AF85]/50"
+              }`}
+            >
+              {SEX_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            {errors.sex && (
+              <p
+                id="settings-sex-error"
+                role="alert"
+                className="font-manrope text-xs text-red-600"
+              >
+                {errors.sex}
+              </p>
+            )}
+          </div>
+
+          {errors.form && (
+            <p role="alert" className="font-manrope text-xs text-red-600">
+              {errors.form}
+            </p>
           )}
-        </HiveButton>
+
+          {status === "saved" && (
+            <p
+              role="status"
+              className="flex items-center gap-2 rounded-xl bg-[#4BB543]/15 px-3 py-2 font-manrope text-sm font-semibold text-[#1F6B1A]"
+            >
+              <CheckCircle2 size={18} aria-hidden="true" />
+              Changes saved.
+            </p>
+          )}
+        </div>
+
+        {/* Horizontal Side-by-Side Action Buttons */}
+        <div className="flex flex-col gap-3 border-t border-[#D3AF85]/35 pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3.5">
+          <HiveButton
+            type="submit"
+            fullWidth={false}
+            marginTop={false}
+            disabled={!dirty || status === "saving"}
+            className="h-11! w-full rounded-full! px-7 sm:w-auto sm:min-w-[160px]"
+          >
+            {status === "saving" ? (
+              <>
+                <LoaderCircle
+                  size={18}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+                Saving...
+              </>
+            ) : (
+              "Save Changes"
+            )}
+          </HiveButton>
+
+          <HiveButton
+            variant="danger"
+            fullWidth={false}
+            marginTop={false}
+            onClick={() => {
+              playButtonSound();
+              setShowLogoutConfirm(true);
+            }}
+            className="h-11! w-full rounded-full! px-7 sm:w-auto sm:min-w-[140px]"
+          >
+            Log Out
+          </HiveButton>
+        </div>
       </form>
-
-      <hr className="my-5 border-[#D3AF85]/40" />
-
-      <HiveButton
-        variant="danger"
-        marginTop={false}
-        onClick={() => {
-          playButtonSound();
-          setShowLogoutConfirm(true);
-        }}
-      >
-        Log Out
-      </HiveButton>
 
       <LogoutConfirmModal
         isOpen={showLogoutConfirm}
@@ -386,18 +415,25 @@ export default function Settings() {
     retry,
   } = useAsyncData(fetchAccount, user.id);
 
-  if (isLoading) return <SettingsSkeleton />;
-
-  if (error || !account) {
-    return (
+  let inner;
+  if (isLoading) {
+    inner = <SettingsSkeleton />;
+  } else if (error || !account) {
+    inner = (
       <ErrorState
         title="We couldn't load your settings"
         message="Please check your internet connection and try again."
         onRetry={retry}
       />
     );
+  } else {
+    // key={account.id}: the form starts fresh if the (dev) user changes.
+    inner = <SettingsForm key={account.id} user={account} />;
   }
 
-  // key={account.id}: the form starts fresh if the (dev) user changes.
-  return <SettingsForm key={account.id} user={account} />;
+  return (
+    <div className="flex w-full flex-col items-center justify-center px-4 py-6 pb-24 lg:h-full lg:min-h-0 lg:overflow-hidden lg:p-6">
+      <div className="w-[92%] max-w-[1060px]">{inner}</div>
+    </div>
+  );
 }

@@ -156,7 +156,11 @@ export default function ReviewsSection({ listing }) {
             You can&apos;t review your own listing.
           </p>
         ) : can(user, "review") ? (
-          <ReviewForm listingId={listing.id} onSubmitted={handleSubmitted} />
+          <ReviewForm
+            listingId={listing.id}
+            listingTitle={listing.title}
+            onSubmitted={handleSubmitted}
+          />
         ) : (
           <VerificationLock feature="Leaving a tenant review" compact />
         )}

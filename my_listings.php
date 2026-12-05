@@ -383,74 +383,187 @@ if ($edit_id > 0) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Hive - My Listings</title>
+    <title>Hive - My Property Listings</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f3f4f6; color: #1f2937; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; background: #111827; color: #fff; padding: 14px 20px; border-radius: 8px; margin-bottom: 20px; }
-        .topbar a { color: #fbbf24; text-decoration: none; margin-left: 14px; font-size: 14px; }
-        .container { max-width: 1050px; margin: 0 auto; }
-        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-        .btn-primary { background: #d97706; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; font-size: 14px; border: none; cursor: pointer; }
-        .btn-primary:hover { background: #b45309; }
-        .alert-success { background: #d1fae5; color: #065f46; padding: 12px; border-radius: 6px; margin-bottom: 16px; }
-        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; }
-        
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #FFF6DE; color: #1A141A; }
+        .hub-shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+        .hub-fixed-top { flex-shrink: 0; }
+        .hub-workspace { display: flex; align-items: stretch; flex: 1; min-height: 0; width: 100%; }
+        .listings-pane { flex: 1 1 0%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+        /* Full-width crisp white hexagonal header band */
+        .listings-header-band {
+            width: 100%;
+            flex-shrink: 0;
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath fill='none' stroke='%23E5A93C' stroke-opacity='0.18' stroke-width='1.2' d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L28 97'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 56px 97px;
+            border-bottom: 1px solid rgba(58, 37, 16, 0.12);
+            padding: 16px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .listings-header-band h1 { margin: 0; font-size: 26px; font-weight: 800; color: #1A141A; line-height: 1.2; }
+        .listings-header-band p { margin: 3px 0 0; font-size: 13.5px; color: #5A5248; }
+
+        .btn-post-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 1px solid #B8750D;
+            background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312);
+            color: #1A141A;
+            text-decoration: none;
+            padding: 10px 24px;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(229, 147, 18, 0.28);
+            transition: filter 0.2s ease;
+            white-space: nowrap;
+        }
+        .btn-post-pill:hover { filter: brightness(1.05); }
+
+        .listings-scroll { flex: 1; min-height: 0; padding: 20px 24px 96px; }
+        .btn-primary {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312);
+            color: #1A141A; text-decoration: none; padding: 10px 18px; border-radius: 10px;
+            font-weight: bold; font-size: 14px; border: 1px solid #B8750D; cursor: pointer;
+        }
+        .btn-primary:hover { filter: brightness(1.05); }
+        .alert-success { background: #d1fae5; color: #065f46; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #a7f3d0; font-size: 13.5px; }
+        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #fecaca; font-size: 13.5px; }
+
         /* Listing Cards */
-        .listing-card { display: grid; grid-template-columns: 220px 1fr 230px; gap: 18px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; align-items: center; }
-        .listing-card img { width: 220px; height: 150px; object-fit: cover; border-radius: 6px; background: #e5e7eb; }
-        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+        .listing-card {
+            width: 100%;
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            background: #FFFDF7;
+            border: 1px solid rgba(58, 37, 16, 0.14);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 20px rgba(66, 55, 56, 0.06);
+        }
+        .listing-thumb-wrap {
+            width: 260px;
+            min-height: 185px;
+            flex-shrink: 0;
+            background: #FCEEC7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .listing-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .listing-details-col {
+            flex: 1;
+            min-width: 0;
+            padding: 18px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
         .status-Available { background: #d1fae5; color: #065f46; }
         .status-Occupied { background: #fef3c7; color: #92400e; }
         .status-Removed { background: #e5e7eb; color: #374151; }
         .status-Taken { background: #fee2e2; color: #991b1b; }
-        .meta { font-size: 13px; color: #4b5563; margin: 6px 0; }
-        .actions-col { display: flex; flex-direction: column; gap: 8px; border-left: 1px solid #e5e7eb; padding-left: 16px; }
-        .actions-col select, .actions-col button, .actions-col a { width: 100%; padding: 8px; border-radius: 6px; font-size: 13px; text-align: center; box-sizing: border-box; }
-        .btn-outline { border: 1px solid #d1d5db; background: #fff; color: #1f2937; text-decoration: none; font-weight: bold; }
-        .btn-outline:hover { background: #f9fafb; }
-        .btn-dark { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+        .meta { font-size: 13px; color: #5A5248; margin: 6px 0; }
+        .actions-col {
+            width: 250px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+            border-left: 1px solid rgba(58, 37, 16, 0.1);
+            padding: 16px 20px;
+            background: rgba(255, 249, 232, 0.35);
+        }
+        .actions-col select, .actions-col button, .actions-col a {
+            width: 100%;
+            padding: 9px 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .btn-outline { border: 1px solid #D3AF85; background: #fff; color: #423738; text-decoration: none; font-weight: bold; }
+        .btn-outline:hover { background: #FFF3D0; color: #8E5915; }
+        .btn-dark { background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312); color: #1A141A; border: 1px solid #B8750D; cursor: pointer; font-weight: bold; }
+        .btn-dark:hover { filter: brightness(1.05); }
 
         /* Edit Panel */
-        .edit-panel { background: #fff; border: 2px solid #d97706; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+        .edit-panel { background: #FFFDF7; border: 2px solid #E59312; border-radius: 16px; padding: 20px; margin-bottom: 24px; box-shadow: 0 8px 24px rgba(66, 55, 56, 0.08); }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-        label { display: block; font-size: 13px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
-        input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
-        input[readonly], select:disabled { background: #f9fafb; color: #4b5563; cursor: not-allowed; }
+        label { display: block; font-size: 13px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; color: #423738; }
+        input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 8px 10px; border: 1px solid rgba(211, 175, 133, 0.65); border-radius: 10px; box-sizing: border-box; background: #fff; font-family: inherit; }
+        input[readonly], select:disabled { background: #f3efe6; color: #5A5248; cursor: not-allowed; }
         .checkbox-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
         .checkbox-row label { font-weight: normal; display: flex; align-items: center; gap: 6px; margin: 0; }
 
         /* Photo Manager Grid inside Edit Panel */
-        .photo-manager { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+        .photo-manager { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(211, 175, 133, 0.45); }
         .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; }
-        .photo-tile { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; background: #f9fafb; display: flex; flex-direction: column; gap: 6px; }
-        .photo-tile img { width: 100%; height: 115px; object-fit: cover; border-radius: 4px; background: #e5e7eb; }
+        .photo-tile { border: 1px solid #D3AF85; border-radius: 10px; padding: 8px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+        .photo-tile img { width: 100%; height: 115px; object-fit: cover; border-radius: 6px; background: #e5e7eb; }
         .photo-badge { font-size: 11px; font-weight: bold; color: #065f46; background: #d1fae5; padding: 2px 6px; border-radius: 4px; text-align: center; }
-        .btn-mini { width: 100%; padding: 5px; font-size: 12px; border-radius: 4px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-weight: bold; }
-        .btn-mini:hover { background: #f3f4f6; }
+        .btn-mini { width: 100%; padding: 5px; font-size: 12px; border-radius: 6px; border: 1px solid #D3AF85; background: #fff; cursor: pointer; font-weight: bold; }
+        .btn-mini:hover { background: #FFF3D0; }
         .btn-mini-danger { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
         .btn-mini-danger:hover { background: #fee2e2; }
         .btn-mini-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        @media (min-width: 1024px) {
+            html, body { height: 100%; overflow: hidden; }
+            .hub-shell { height: 100vh; height: 100dvh; overflow: hidden; }
+            .hub-workspace { overflow: hidden; }
+            .listings-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+        }
+        @media (max-width: 1023px) {
+            .listings-header-band { padding: 14px 16px; }
+            .listings-scroll { padding: 16px 16px 88px; }
+            .listing-card { flex-direction: column; }
+            .listing-thumb-wrap { width: 100%; height: 200px; min-height: 200px; }
+            .listing-details-col { padding: 16px 18px; }
+            .actions-col { width: 100%; border-left: none; border-top: 1px solid rgba(58, 37, 16, 0.1); padding: 14px 18px; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
 
-<div class="topbar">
-    <div><strong>HIVE KEEPER PORTAL</strong> — My Listings</div>
-    <div>
-        <a href="hives_hub.php">Hives Hub</a>
-        <a href="post_listing.php">+ Post New Listing</a>
-        <?php include 'chat_notifier.php'; ?>
-        <a href="settings.php">Settings</a>
-        <a href="logout.php">Log Out</a>
-    </div>
-</div>
+<div class="hub-shell">
+<header class="hub-fixed-top">
+<?php include 'navbar.php'; ?>
+</header>
 
-<div class="container">
-    <div class="header-row">
-        <h2 style="margin:0;">My Property Listings (<?= count($my_listings) ?>)</h2>
-        <a href="post_listing.php" class="btn-primary">+ Post a New Room</a>
+<div class="hub-workspace">
+<main class="listings-pane">
+    <div class="listings-header-band">
+        <div>
+            <h1>My Property Listings (<?= count($my_listings) ?>)</h1>
+            <p>Review and manage the rooms you posted.</p>
+        </div>
+        <a href="post_listing.php" class="btn-post-pill">+ Post a New Room</a>
     </div>
+
+    <div class="listings-scroll">
 
     <?php if ($message): ?>
         <div class="alert-success"><?= htmlspecialchars($message) ?></div>
@@ -630,13 +743,24 @@ if ($edit_id > 0) {
         <?php foreach ($my_listings as $row): ?>
             <?php
                 $signed_cover = !empty($row['cover_photo']) ? getR2SignedUrl($row['cover_photo'], '+60 minutes') : null;
-                $photo = !empty($signed_cover) ? $signed_cover : 'https://via.placeholder.com/220x150?text=No+Photo';
+                $photo = !empty($signed_cover) ? $signed_cover : null;
                 $status_class = ($row['status'] === 'Taken Down') ? 'status-Taken' : 'status-' . $row['status'];
             ?>
             <div class="listing-card">
-                <img src="<?= htmlspecialchars($photo) ?>" alt="Room Cover">
+                <div class="listing-thumb-wrap">
+                    <?php if ($photo): ?>
+                        <img src="<?= htmlspecialchars($photo) ?>" alt="Room Cover">
+                    <?php else: ?>
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#8E5915" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+                            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+                            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+                            <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+                        </svg>
+                    <?php endif; ?>
+                </div>
 
-                <div>
+                <div class="listing-details-col">
                     <span class="badge <?= $status_class ?>"><?= htmlspecialchars($row['status']) ?></span>
                     <span style="font-size:12px; color:#6b7280; margin-left:6px;">
                         <?= htmlspecialchars($row['housing_name']) ?> • <?= htmlspecialchars($row['purpose']) ?> • <?= htmlspecialchars($row['furnish']) ?>
@@ -681,6 +805,11 @@ if ($edit_id > 0) {
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
+    </div>
+</main>
+
+<?php $buzzbot_docked = true; include 'chatbot_widget.php'; ?>
+</div>
 </div>
 
 <script>
@@ -696,7 +825,5 @@ function syncEditLocationFields() {
 }
 syncEditLocationFields();
 </script>
-
-<?php include 'chatbot_widget.php'; ?>
 </body>
 </html>

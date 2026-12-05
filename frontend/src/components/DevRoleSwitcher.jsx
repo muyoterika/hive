@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useSession } from "../context/session";
 import { MOCK_USER_OPTIONS } from "../data/mockUsers";
 
@@ -6,9 +7,16 @@ import { MOCK_USER_OPTIONS } from "../data/mockUsers";
 // layouts/AppLayout.jsx when real login is connected.
 export default function DevRoleSwitcher() {
   const { mockUserKey, setMockUserKey } = useSession();
+  const location = useLocation();
+  const hasSidebar =
+    location.pathname === "/hives" || location.pathname === "/beesties";
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 max-w-[calc(100vw-2rem)] rounded-xl border-2 border-dashed border-red-400 bg-white/95 p-2 shadow-lg">
+    <div
+      className={`fixed bottom-4 left-4 z-50 max-w-[calc(100vw-2rem)] rounded-xl border-2 border-dashed border-red-400 bg-white/95 p-2 shadow-lg ${
+        hasSidebar ? "lg:left-76 xl:left-80" : ""
+      }`}
+    >
       <label
         htmlFor="dev-role-switcher"
         className="block font-manrope text-[11px] font-bold text-red-600"

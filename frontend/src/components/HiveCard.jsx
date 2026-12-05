@@ -18,7 +18,7 @@ export default function HiveCard({ listing }) {
   return (
     <article
       aria-labelledby={titleId}
-      className="flex w-full flex-col overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)]"
+      className="flex w-full flex-col overflow-clip rounded-2xl border border-[#D3AF85] bg-[#FFFCF5] shadow-[0_6px_18px_rgba(66,55,56,0.07)] transition-all duration-200 hover:border-[#E59312] hover:shadow-[0_10px_24px_rgba(142,89,21,0.12)]"
     >
       <ListingImage
         src={listing.photos[0]}

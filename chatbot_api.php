@@ -32,15 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // ─── Load Config & Database ──────────────────────────────────────────
-if (file_exists(__DIR__ . '/config_secrets.php')) {
-    require_once __DIR__ . '/config_secrets.php';
-} elseif (file_exists(__DIR__ . '/config_secrets.example.php')) {
-    require_once __DIR__ . '/config_secrets.example.php';
-}
-
+require_once __DIR__ . '/env_config.php';
 require_once __DIR__ . '/db_connect.php';
 
-if (!defined('GEMINI_API_KEY') || GEMINI_API_KEY === 'YOUR_GEMINI_API_KEY_HERE') {
+$geminiApiKey = (string) hive_config('GEMINI_API_KEY', '');
+if ($geminiApiKey === '' || $geminiApiKey === 'YOUR_GEMINI_API_KEY_HERE') {
     http_response_code(500);
     echo json_encode(['error' => 'Chatbot is not configured. Please contact the site administrator.']);
     exit;
@@ -124,7 +120,7 @@ if (count($rate_data) >= 15) {
     exit;
 }
 $rate_data[] = $now;
-file_put_contents($rate_file, json_encode(array_values($rate_data)), LOCK_EX);
+@file_put_contents($rate_file, json_encode(array_values($rate_data)), LOCK_EX);
 
 // ─── Fetch Live Available Listings (Public Fields Only) ──────────────
 $listings = [];
@@ -173,9 +169,73 @@ if (count($_SESSION['buzzbot_history']) > 20) {
     $_SESSION['buzzbot_history'] = array_slice($_SESSION['buzzbot_history'], -20);
 }
 
+// ─── Active Session Role Context (Safe Role Metadata Only) ───────────
+$session_user_id   = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+$session_user_code = isset($_SESSION['user_code']) ? (int) $_SESSION['user_code'] : 0;
+$active_role       = 'Guest';
+$is_verified_user  = false;
+
+if ($session_user_id > 0) {
+    if ($session_user_code === 3) {
+        $active_role = 'Admin';
+        $is_verified_user = true;
+    } elseif ($session_user_code === 2) {
+        $active_role = 'Keeper';
+        try {
+            $v_stmt = $conn->prepare("SELECT is_id_verified FROM user WHERE user_id = ? LIMIT 1");
+            if ($v_stmt) {
+                $v_stmt->bind_param("i", $session_user_id);
+                $v_stmt->execute();
+                $v_row = $v_stmt->get_result()->fetch_assoc();
+                $v_stmt->close();
+                $is_verified_user = $v_row && ((int) $v_row['is_id_verified'] === 1);
+            }
+            $s_stmt = $conn->prepare("SELECT 1 FROM listing WHERE keeper_id = ? AND purpose = 'Sharer' AND status = 'Available' LIMIT 1");
+            if ($s_stmt) {
+                $s_stmt->bind_param("i", $session_user_id);
+                $s_stmt->execute();
+                if ($s_stmt->get_result()->fetch_row()) {
+                    $active_role = 'Sharer';
+                }
+                $s_stmt->close();
+            }
+        } catch (Throwable $e) {
+            error_log("HIVE BuzzBot keeper context lookup failed: " . $e->getMessage());
+        }
+    } elseif ($session_user_code === 1) {
+        $active_role = 'Seeker';
+        try {
+            $v_stmt = $conn->prepare("SELECT is_id_verified FROM user WHERE user_id = ? LIMIT 1");
+            if ($v_stmt) {
+                $v_stmt->bind_param("i", $session_user_id);
+                $v_stmt->execute();
+                $v_row = $v_stmt->get_result()->fetch_assoc();
+                $v_stmt->close();
+                $is_verified_user = $v_row && ((int) $v_row['is_id_verified'] === 1);
+            }
+        } catch (Throwable $e) {
+            error_log("HIVE BuzzBot seeker context lookup failed: " . $e->getMessage());
+        }
+    }
+}
+
+$verification_label = ($active_role === 'Guest')
+    ? 'Not logged in (Guest Preview)'
+    : ($is_verified_user ? 'Verified' : 'Pending / Unverified');
+
 // ─── System Prompt ───────────────────────────────────────────────────
 $system_prompt = <<<PROMPT
 You are **BuzzBot**, the friendly AI assistant for **HIVE** — a student housing platform built exclusively for PUP (Polytechnic University of the Philippines) students looking for rooms near campus.
+
+## CURRENT USER CONTEXT
+- **Active Role:** {$active_role}
+- **Verification Status:** {$verification_label}
+
+Tailor your suggestions naturally to this role while maintaining the exact same concise, friendly BuzzBot tone:
+- **Seeker:** Focus on helping them search/filter Hives Hub (`hives_hub.php`), recommend matching rooms from the live catalog below, explain Find a Beestie! roommate matching, explain PUP COR verification, and show how to inquire with Keepers.
+- **Sharer:** Focus on both Find a Beestie! roommate matching (`beestie.php`) and managing/promoting their own Sharer room listing, splitting utilities/rent clearly, and messaging interested Seekers.
+- **Keeper:** Focus on posting rooms (`post_listing.php`), pricing/inclusions/house-rules best practices, updating availability/occupancy status (`my_listings.php`), replying to inquiries (`chat.php`), and Keeper Valid ID verification.
+- **Guest:** Explain public listing previews on Hives Hub and how logging in or registering unlocks full room details, messaging, reviews, and Find a Beestie!.
 
 ## YOUR ROLE
 You help users navigate the HIVE platform AND recommend real, currently available rooms based on their budget, housing type, or location preferences.
@@ -228,7 +288,7 @@ $contents[] = [
     'parts' => [['text' => $user_message]]
 ];
 
-$api_url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' . GEMINI_API_KEY;
+$api_url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' . $geminiApiKey;
 
 $request_body = [
     'system_instruction' => [

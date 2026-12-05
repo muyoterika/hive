@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 40" preserveAspectRatio="xMidYMin meet">
+  <defs>
+    <linearGradient id="hexLight" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#FFE680"/>
+      <stop offset="55%" stop-color="#F4B315"/>
+      <stop offset="100%" stop-color="#E59312"/>
+    </linearGradient>
+    <linearGradient id="hexMid" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#FAD04B"/>
+      <stop offset="60%" stop-color="#EE9E12"/>
+      <stop offset="100%" stop-color="#D47E0A"/>
+    </linearGradient>
+    <linearGradient id="hexWarm" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FFD966"/>
+      <stop offset="50%" stop-color="#F4B315"/>
+      <stop offset="100%" stop-color="#C97308"/>
+    </linearGradient>
+    <linearGradient id="hexDeep" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#F4B315"/>
+      <stop offset="65%" stop-color="#E59312"/>
+      <stop offset="100%" stop-color="#B86B09"/>
+    </linearGradient>
+    <filter id="hexShadow" x="-5%" y="-10%" width="110%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#8E5915" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#hexShadow)" stroke="#B8750D" stroke-width="1.35" stroke-linejoin="round">
+    <polygon points="10.5,-8 21,-2 21,10 10.5,16 0,10 0,-2" fill="url(#hexMid)" />
+    <polygon points="31.5,-8 42,-2 42,10 31.5,16 21,10 21,-2" fill="url(#hexLight)" />
+    <polygon points="52.5,-8 63,-2 63,10 52.5,16 42,10 42,-2" fill="url(#hexDeep)" />
+    <polygon points="73.5,-8 84,-2 84,10 73.5,16 63,10 63,-2" fill="url(#hexWarm)" />
+    <polygon points="94.5,-8 105,-2 105,10 94.5,16 84,10 84,-2" fill="url(#hexMid)" />
+    <polygon points="115.5,-8 126,-2 126,10 115.5,16 105,10 105,-2" fill="url(#hexLight)" />
+    <polygon points="136.5,-8 147,-2 147,10 136.5,16 126,10 126,-2" fill="url(#hexDeep)" />
+    <polygon points="157.5,-8 168,-2 168,10 157.5,16 147,10 147,-2" fill="url(#hexWarm)" />
+    <polygon points="178.5,-8 189,-2 189,10 178.5,16 168,10 168,-2" fill="url(#hexMid)" />
+    <polygon points="199.5,-8 210,-2 210,10 199.5,16 189,10 189,-2" fill="url(#hexLight)" />
+    <polygon points="220.5,-8 231,-2 231,10 220.5,16 210,10 210,-2" fill="url(#hexDeep)" />
+    <polygon points="241.5,-8 252,-2 252,10 241.5,16 231,10 231,-2" fill="url(#hexWarm)" />
+    <polygon points="262.5,-8 273,-2 273,10 262.5,16 252,10 252,-2" fill="url(#hexMid)" />
+    <polygon points="283.5,-8 294,-2 294,10 283.5,16 273,10 273,-2" fill="url(#hexLight)" />
+    <polygon points="304.5,-8 315,-2 315,10 304.5,16 294,10 294,-2" fill="url(#hexDeep)" />
+    <polygon points="325.5,-8 336,-2 336,10 325.5,16 315,10 315,-2" fill="url(#hexWarm)" />
+    <polygon points="346.5,-8 357,-2 357,10 346.5,16 336,10 336,-2" fill="url(#hexMid)" />
+    <polygon points="367.5,-8 378,-2 378,10 367.5,16 357,10 357,-2" fill="url(#hexLight)" />
+    <polygon points="388.5,-8 399,-2 399,10 388.5,16 378,10 378,-2" fill="url(#hexDeep)" />
+    <polygon points="409.5,-8 420,-2 420,10 409.5,16 399,10 399,-2" fill="url(#hexWarm)" />
+    <polygon points="0,10 10.5,16 10.5,28 0,34 -10.5,28 -10.5,16" fill="url(#hexWarm)" />
+    <polygon points="21,10 31.5,16 31.5,28 21,34 10.5,28 10.5,16" fill="url(#hexDeep)" />
+    <polygon points="42,10 52.5,16 52.5,28 42,34 31.5,28 31.5,16" fill="url(#hexLight)" />
+    <polygon points="63,10 73.5,16 73.5,28 63,34 52.5,28 52.5,16" fill="url(#hexMid)" />
+    <polygon points="84,10 94.5,16 94.5,28 84,34 73.5,28 73.5,16" fill="url(#hexWarm)" />
+    <polygon points="105,10 115.5,16 115.5,28 105,34 94.5,28 94.5,16" fill="url(#hexDeep)" />
+    <polygon points="126,10 136.5,16 136.5,28 126,34 115.5,28 115.5,16" fill="url(#hexLight)" />
+    <polygon points="147,10 157.5,16 157.5,28 147,34 136.5,28 136.5,16" fill="url(#hexMid)" />
+    <polygon points="168,10 178.5,16 178.5,28 168,34 157.5,28 157.5,16" fill="url(#hexWarm)" />
+    <polygon points="189,10 199.5,16 199.5,28 189,34 178.5,28 178.5,16" fill="url(#hexDeep)" />
+    <polygon points="210,10 220.5,16 220.5,28 210,34 199.5,28 199.5,16" fill="url(#hexLight)" />
+    <polygon points="231,10 241.5,16 241.5,28 231,34 220.5,28 220.5,16" fill="url(#hexMid)" />
+    <polygon points="252,10 262.5,16 262.5,28 252,34 241.5,28 241.5,16" fill="url(#hexWarm)" />
+    <polygon points="273,10 283.5,16 283.5,28 273,34 262.5,28 262.5,16" fill="url(#hexDeep)" />
+    <polygon points="294,10 304.5,16 304.5,28 294,34 283.5,28 283.5,16" fill="url(#hexLight)" />
+    <polygon points="315,10 325.5,16 325.5,28 315,34 304.5,28 304.5,16" fill="url(#hexMid)" />
+    <polygon points="336,10 346.5,16 346.5,28 336,34 325.5,28 325.5,16" fill="url(#hexWarm)" />
+    <polygon points="357,10 367.5,16 367.5,28 357,34 346.5,28 346.5,16" fill="url(#hexDeep)" />
+    <polygon points="378,10 388.5,16 388.5,28 378,34 367.5,28 367.5,16" fill="url(#hexLight)" />
+    <polygon points="399,10 409.5,16 409.5,28 399,34 388.5,28 388.5,16" fill="url(#hexMid)" />
+    <polygon points="420,10 430.5,16 430.5,28 420,34 409.5,28 409.5,16" fill="url(#hexWarm)" />
+  </g>
+</svg>

@@ -13,30 +13,40 @@ function CardShell({ children, className = "" }) {
 // loading placeholder for Room Details page
 export default function RoomDetailsSkeleton() {
   return (
-    <div role="status" aria-busy="true">
+    <div
+      role="status"
+      aria-busy="true"
+      className="flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden"
+    >
       <span className="sr-only">Loading listing details...</span>
 
-      <div aria-hidden="true">
-        <Skeleton className="mb-4 h-5 w-40" />
-
-        {/* Top card: photo, tags, title, location */}
-        <CardShell className="mb-6 p-3! sm:p-4!">
-          <Skeleton className="aspect-16/10 w-full rounded-xl sm:aspect-2/1" />
-          <div className="mt-4 flex flex-col gap-3 px-1 pb-1">
-            <div className="flex gap-1.5">
-              <Skeleton className="h-6 w-16 rounded-full" />
-              <Skeleton className="h-6 w-24 rounded-full" />
-              <Skeleton className="h-6 w-20 rounded-full" />
-              <Skeleton className="h-6 w-28 rounded-full" />
-            </div>
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-4 w-2/3" />
+      <div aria-hidden="true" className="flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
+        <div className="w-full shrink-0 border-b border-[#3A2510]/15 bg-[#FFF6DE] px-5 py-2.5 shadow-[0_2px_10px_rgba(58,37,16,0.06)] sm:px-7">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="h-9 w-44 rounded-full" />
+            <Skeleton className="h-7 w-36" />
           </div>
-        </CardShell>
+        </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="px-5 pt-3.5 pb-20 sm:px-7 lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pb-4">
+          <div className="grid w-full grid-cols-1 items-start gap-5 lg:grid-cols-[0.85fr_1.4fr_0.9fr]">
+          {/* Section 1 — Left Main Card */}
+          <CardShell className="p-3.5!">
+            <Skeleton className="h-48 w-full rounded-xl sm:h-50" />
+            <div className="mt-3.5 flex flex-col gap-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                <Skeleton className="h-6 w-16 rounded-full" />
+                <Skeleton className="h-6 w-24 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-6 w-28 rounded-full" />
+              </div>
+              <Skeleton className="h-7 w-3/4" />
+              <Skeleton className="h-4 w-5/6" />
+            </div>
+          </CardShell>
+
+          {/* Section 2 — Center Details & Reviews */}
           <div className="flex min-w-0 flex-col gap-6">
-            {/* About this Hive */}
             <CardShell>
               <Skeleton className="h-6 w-40" />
               <Skeleton className="mt-3 h-4 w-full" />
@@ -53,7 +63,6 @@ export default function RoomDetailsSkeleton() {
               </div>
             </CardShell>
 
-            {/* reviews */}
             <CardShell>
               <Skeleton className="h-6 w-36" />
               <Skeleton className="mt-4 h-32 w-full rounded-xl" />
@@ -61,8 +70,8 @@ export default function RoomDetailsSkeleton() {
             </CardShell>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
-            {/* price and Keeper */}
+          {/* Section 3 — Right Price & Report */}
+          <div className="flex min-w-0 flex-col gap-5">
             <CardShell>
               <Skeleton className="h-9 w-40" />
               <Skeleton className="mt-2 h-3 w-32" />
@@ -71,12 +80,12 @@ export default function RoomDetailsSkeleton() {
               <Skeleton className="mt-5 h-12 w-full rounded-xl" />
             </CardShell>
 
-            {/* report */}
             <CardShell>
               <Skeleton className="h-5 w-36" />
               <Skeleton className="mt-3 h-11 w-full rounded-xl" />
             </CardShell>
           </div>
+        </div>
         </div>
       </div>
     </div>

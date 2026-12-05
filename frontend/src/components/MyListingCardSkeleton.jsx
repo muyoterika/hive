@@ -5,11 +5,11 @@ export default function MyListingCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="grid gap-4 rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-3.5 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-4 lg:grid-cols-[13rem_minmax(0,1fr)_15rem]"
+      className="flex w-full flex-col items-stretch justify-between overflow-hidden rounded-2xl border border-[#3A2510]/14 bg-[#FFFDF7] shadow-[0_6px_20px_rgba(66,55,56,0.06)] md:flex-row"
     >
-      <Skeleton className="aspect-16/10 w-full rounded-xl sm:self-start" />
+      <Skeleton className="h-48 w-full shrink-0 rounded-none md:h-auto md:min-h-[185px] md:w-64 lg:w-68" />
 
-      <div className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 px-5 py-4.5 sm:px-6 sm:py-5">
         <div className="flex gap-2">
           <Skeleton className="h-6 w-20 rounded-full" />
           <Skeleton className="h-4 w-48" />
@@ -20,10 +20,11 @@ export default function MyListingCardSkeleton() {
         <Skeleton className="h-3 w-56" />
       </div>
 
-      <div className="grid content-start gap-2 border-t border-[#D3AF85]/40 pt-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-        <Skeleton className="h-11 w-full rounded-xl" />
-        <Skeleton className="h-11 w-full rounded-xl" />
-        <Skeleton className="h-11 w-full rounded-xl sm:col-span-2 lg:col-span-1" />
+      <div className="flex w-full shrink-0 flex-col justify-center gap-2 border-t border-[#3A2510]/10 bg-[#FFF9E8]/35 p-4 md:w-62 md:border-t-0 md:border-l md:p-5">
+        <Skeleton className="h-10 w-full rounded-full" />
+        <Skeleton className="h-10 w-full rounded-full" />
+        <Skeleton className="h-10 w-full rounded-full" />
+        <Skeleton className="h-10 w-full rounded-full" />
       </div>
     </div>
   );

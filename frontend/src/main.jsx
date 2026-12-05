@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import SessionProvider from "./context/SessionProvider";
 import BeestieProfileProvider from "./context/BeestieProfileProvider";
+import MessagesProvider from "./context/MessagesProvider";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -11,7 +12,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <SessionProvider>
         <BeestieProfileProvider>
-          <App />
+          <MessagesProvider>
+            <App />
+          </MessagesProvider>
         </BeestieProfileProvider>
       </SessionProvider>
     </BrowserRouter>

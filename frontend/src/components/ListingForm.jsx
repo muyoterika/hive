@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import HiveButton from "./HiveButton";
 import PhotoUploader from "./PhotoUploader";
 import {
   ALLOWED_LOCATIONS,
@@ -18,20 +17,23 @@ import { playButtonSound } from "../utils/buttonSound";
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
 
-const labelClass = "font-manrope text-sm font-semibold text-[#423738]";
+const labelClass = "font-manrope text-xs font-semibold text-[#423738] sm:text-sm";
 
 const fieldClass = (hasError) =>
-  `h-11 w-full rounded-xl border bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors placeholder:text-[#B5A69A] ${
+  `h-9.5 w-full rounded-xl border bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors placeholder:text-[#B5A69A] ${
     hasError
       ? "border-red-500 ring-2 ring-red-500/20"
       : "border-[#D3AF85]/50 focus:border-[#F4B315]"
   }`;
 
 const readOnlyClass =
-  "h-11 w-full cursor-not-allowed rounded-xl border border-[#D3AF85]/40 bg-[#423738]/5 px-3 font-manrope text-sm text-[#5A5248] outline-none placeholder:text-[#8A7C76]";
+  "h-9.5 w-full cursor-not-allowed rounded-xl border border-[#D3AF85]/40 bg-[#423738]/5 px-3 font-manrope text-sm text-[#5A5248] outline-none placeholder:text-[#8A7C76]";
 
 const sectionTitleClass =
-  "border-b border-[#D3AF85]/40 pb-2 font-barlow text-lg font-bold text-[#8E5915]";
+  "border-b border-[#D3AF85]/40 pb-1.5 font-barlow text-base font-bold text-[#8E5915] sm:text-lg";
+
+const cardPanelClass =
+  "flex min-w-0 flex-col rounded-2xl border border-[#D3AF85]/55 bg-[#FFFDF7] p-3.5 shadow-[0_6px_20px_rgba(66,55,56,0.07)] sm:p-4";
 
 const DEFAULT_VALUES = {
   propertyName: "",
@@ -126,7 +128,7 @@ function controlProps(id, error, required = false) {
 // Label + control + hint + error message.
 function Field({ id, label, required, optional, hint, error, children }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
@@ -136,7 +138,9 @@ function Field({ id, label, required, optional, hint, error, children }) {
       </label>
       {children}
       {hint && (
-        <p className="font-manrope text-xs leading-5 text-[#8A7C76]">{hint}</p>
+        <p className="font-manrope text-[11px] leading-4 text-[#8A7C76]">
+          {hint}
+        </p>
       )}
       {error && (
         <p
@@ -153,14 +157,14 @@ function Field({ id, label, required, optional, hint, error, children }) {
 
 function CheckboxItem({ label, checked, onChange }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 font-manrope text-sm text-[#423738]">
+    <label className="flex cursor-pointer items-center gap-2 font-manrope text-xs text-[#423738] sm:text-[13px]">
       <input
         type="checkbox"
         checked={checked}
         onChange={onChange}
-        className="h-4 w-4 shrink-0 cursor-pointer accent-[#E59312]"
+        className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-[#E59312]"
       />
-      {label}
+      <span className="leading-snug">{label}</span>
     </label>
   );
 }
@@ -177,13 +181,13 @@ function CheckboxItem({ label, checked, onChange }) {
 //   photoNote           - small note shown above the photo picker
 export default function ListingForm({
   onSubmit,
-  submitLabel = "Publish Room Listing",
-  heading = "Post a Room / Bedspace Listing",
+  submitLabel = "Publish Listing",
   submittingLabel = "Publishing...",
   submitErrorMessage = "We could not publish your listing. Please try again.",
   initialValues = null,
   requirePhotos = true,
   photoNote = "",
+  fitViewport = false,
 }) {
   const [values, setValues] = useState(() =>
     initialValues ? { ...DEFAULT_VALUES, ...initialValues } : DEFAULT_VALUES,
@@ -272,22 +276,20 @@ export default function ListingForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="mx-auto flex w-full max-w-3xl flex-col gap-7 rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-6"
+      className={`grid w-full grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr_1fr] lg:items-stretch lg:gap-5 ${
+        fitViewport ? "lg:h-full lg:min-h-0" : ""
+      }`}
     >
-      <h2 className="font-barlow text-xl font-bold text-[#1A141A] sm:text-2xl">
-        {heading}
-      </h2>
+      {/* Column 1 (Left) — 1. Property Location & 2. Additional Inclusions & House Rules (separate containers) */}
+      <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
+        <section
+          aria-labelledby="post-section-location"
+          className={`${cardPanelClass} gap-2.5`}
+        >
+          <h3 id="post-section-location" className={sectionTitleClass}>
+            1. Property Location
+          </h3>
 
-      {/* 1. Property location */}
-      <section
-        aria-labelledby="post-section-location"
-        className="flex flex-col gap-4"
-      >
-        <h3 id="post-section-location" className={sectionTitleClass}>
-          1. Property Location
-        </h3>
-
-        <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id="post-location"
             label="Property / Street Location"
@@ -329,28 +331,69 @@ export default function ListingForm({
               className={readOnlyClass}
             />
           </Field>
-        </div>
 
-        <Field id="post-address" label="Standardized Address">
-          <input
-            id="post-address"
-            type="text"
-            readOnly
-            aria-readonly="true"
-            value={location?.address ?? ""}
-            placeholder="Select a building or street above to auto-fill address"
-            className={readOnlyClass}
-          />
-        </Field>
-      </section>
+          <Field id="post-address" label="Standardized Address">
+            <input
+              id="post-address"
+              type="text"
+              readOnly
+              aria-readonly="true"
+              value={location?.address ?? ""}
+              placeholder="Select a building or street above"
+              className={readOnlyClass}
+            />
+          </Field>
+        </section>
 
-      {/* 2. Listing details and pricing */}
+        <section
+          aria-labelledby="post-section-inclusions"
+          className={`${cardPanelClass} flex-1 gap-3`}
+        >
+          <h3 id="post-section-inclusions" className={sectionTitleClass}>
+            2. Additional Inclusions &amp; House Rules
+          </h3>
+
+          <fieldset className="min-w-0">
+            <legend className={`${labelClass} mb-1.5`}>
+              Select Included Inclusions
+            </legend>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+              {INCLUSION_OPTIONS.map((item) => (
+                <CheckboxItem
+                  key={item}
+                  label={item}
+                  checked={values.inclusions.includes(item)}
+                  onChange={() => toggleItem("inclusions", item)}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="min-w-0">
+            <legend className={`${labelClass} mb-1.5`}>
+              House Rules (allowed)
+            </legend>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+              {HOUSE_RULE_OPTIONS.map((rule) => (
+                <CheckboxItem
+                  key={rule}
+                  label={rule}
+                  checked={values.houseRules.includes(rule)}
+                  onChange={() => toggleItem("houseRules", rule)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </section>
+      </div>
+
+      {/* Column 2 (Center) — 3. Listing Details & Pricing */}
       <section
         aria-labelledby="post-section-details"
-        className="flex flex-col gap-4"
+        className={`${cardPanelClass} gap-2.5`}
       >
         <h3 id="post-section-details" className={sectionTitleClass}>
-          2. Listing Details &amp; Pricing
+          3. Listing Details &amp; Pricing
         </h3>
 
         <Field
@@ -369,14 +412,14 @@ export default function ListingForm({
           />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-3">
           <Field
             id="post-purpose"
             label="Purpose"
             required
             hint={
               values.purpose === "Sharer"
-                ? "Posting as a Sharer also gives you access to Find a Beestie! once your account is verified."
+                ? "Unlocks Find a Beestie! once verified."
                 : undefined
             }
           >
@@ -424,7 +467,7 @@ export default function ListingForm({
           </Field>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <Field
             id="post-rent"
             label="Monthly Rent (₱)"
@@ -497,7 +540,7 @@ export default function ListingForm({
           </Field>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-0.5">
           <CheckboxItem
             label="Water Included in Rent"
             checked={values.waterIncluded}
@@ -531,116 +574,82 @@ export default function ListingForm({
         <Field id="post-description" label="Description" optional>
           <textarea
             {...controlProps("post-description", "")}
-            rows={4}
+            rows={3}
             maxLength={MAX_DESCRIPTION_LENGTH}
             value={values.description}
             onChange={(event) => updateField("description", event.target.value)}
             placeholder="Describe ventilation, bed setup, study area, flood-free access, etc."
-            className={`${fieldClass(false)} h-auto resize-y py-2.5`}
+            className={`${fieldClass(false)} h-auto resize-none py-2`}
           />
-          <p className="ml-auto font-manrope text-xs text-[#8A7C76]">
+          <p className="ml-auto font-manrope text-[11px] text-[#8A7C76]">
             {values.description.length}/{MAX_DESCRIPTION_LENGTH}
           </p>
         </Field>
       </section>
 
-      {/* 3. Inclusions and house rules */}
-      <section
-        aria-labelledby="post-section-inclusions"
-        className="flex flex-col gap-4"
-      >
-        <h3 id="post-section-inclusions" className={sectionTitleClass}>
-          3. Additional Inclusions &amp; House Rules
-        </h3>
-
-        <fieldset className="min-w-0">
-          <legend className={`${labelClass} mb-2`}>
-            Select Included Inclusions
-          </legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {INCLUSION_OPTIONS.map((item) => (
-              <CheckboxItem
-                key={item}
-                label={item}
-                checked={values.inclusions.includes(item)}
-                onChange={() => toggleItem("inclusions", item)}
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="min-w-0">
-          <legend className={`${labelClass} mb-2`}>
-            House Rules (check all that are allowed)
-          </legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {HOUSE_RULE_OPTIONS.map((rule) => (
-              <CheckboxItem
-                key={rule}
-                label={rule}
-                checked={values.houseRules.includes(rule)}
-                onChange={() => toggleItem("houseRules", rule)}
-              />
-            ))}
-          </div>
-        </fieldset>
-      </section>
-
-      {/* 4. Photos */}
+      {/* Column 3 (Right) — 4. Room Photos & Bottom-Right Submit */}
       <section
         aria-labelledby="post-section-photos"
-        className="flex flex-col gap-4"
+        className={`${cardPanelClass} justify-between gap-3`}
       >
-        <h3 id="post-section-photos" className={sectionTitleClass}>
-          4. Room Photos
-        </h3>
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+          <h3 id="post-section-photos" className={sectionTitleClass}>
+            4. Room Photos
+          </h3>
 
-        {photoNote && (
-          <p className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]">
-            {photoNote}
-          </p>
-        )}
-
-        <PhotoUploader
-          inputId="post-photos"
-          photos={photos}
-          onChange={handlePhotosChange}
-          error={errors.photos}
-        />
-      </section>
-
-      {/* Submit */}
-      <div className="flex flex-col gap-3">
-        {hasErrors && (
-          <p
-            role="alert"
-            className="font-manrope text-sm font-semibold text-red-600"
-          >
-            Please refer to the highlighted fields and try again.
-          </p>
-        )}
-
-        {submitError && (
-          <p role="alert" className="font-manrope text-sm text-red-600">
-            {submitError}
-          </p>
-        )}
-
-        <HiveButton type="submit" marginTop={false} disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-                aria-hidden="true"
-              />
-              {submittingLabel}
-            </>
-          ) : (
-            submitLabel
+          {photoNote && (
+            <p className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-2.5 font-manrope text-xs leading-4.5 text-[#8E5915]">
+              {photoNote}
+            </p>
           )}
-        </HiveButton>
-      </div>
+
+          <PhotoUploader
+            inputId="post-photos"
+            photos={photos}
+            onChange={handlePhotosChange}
+            error={errors.photos}
+            fillHeight={fitViewport}
+          />
+        </div>
+
+        <div className="shrink-0 border-t border-[#D3AF85]/35 pt-3">
+          {hasErrors && (
+            <p
+              role="alert"
+              className="mb-2 font-manrope text-xs font-semibold text-red-600"
+            >
+              Please refer to the highlighted fields and try again.
+            </p>
+          )}
+
+          {submitError && (
+            <p role="alert" className="mb-2 font-manrope text-xs text-red-600">
+              {submitError}
+            </p>
+          )}
+
+          <div className={`flex justify-end ${fitViewport ? "lg:pr-44" : ""}`}>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-6 py-2.5 font-manrope text-sm font-bold text-[#1A141A] shadow-[0_2px_10px_rgba(229,147,18,0.28)] transition-all hover:brightness-105 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <LoaderCircle
+                    size={16}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                  {submittingLabel}
+                </>
+              ) : (
+                submitLabel
+              )}
+            </button>
+          </div>
+        </div>
+      </section>
     </form>
   );
 }

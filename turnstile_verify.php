@@ -1,21 +1,23 @@
 <?php
-if (file_exists(__DIR__ . '/config_secrets.php')) {
-    require_once __DIR__ . '/config_secrets.php';
-} elseif (file_exists(__DIR__ . '/config_secrets.example.php')) {
-    require_once __DIR__ . '/config_secrets.example.php';
-} else {
-    define('CF_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
-    define('CF_TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA');
-}
+require_once __DIR__ . '/env_config.php';
 
 function verify_turnstile(string $token): bool {
     if (empty($token)) {
         return false;
     }
 
+    $secret = (string) hive_config(
+        'TURNSTILE_SECRET_KEY',
+        hive_config('CF_TURNSTILE_SECRET_KEY', '')
+    );
+    if ($secret === '') {
+        error_log('HIVE Turnstile Error: TURNSTILE_SECRET_KEY is not configured.');
+        return false;
+    }
+
     $url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
     $data = [
-        'secret'   => CF_TURNSTILE_SECRET_KEY,
+        'secret'   => $secret,
         'response' => $token,
         'remoteip' => $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? ''
     ];

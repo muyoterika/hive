@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.4",
+      "includeFiles": "{*.php,composer.json}"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/frontend/src/assets/(.*)$",
+      "dest": "/frontend/src/assets/$1"
+    },
+    {
+      "src": "^/(.+\\.(?:css|js|png|jpg|jpeg|gif|svg|webp|ico|mp3|woff|woff2))$",
+      "dest": "/$1"
+    },
+    {
+      "src": "^/(.*\\.php)?$",
+      "dest": "/api/index.php"
+    }
+  ]
+}

@@ -2,11 +2,10 @@
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require_once __DIR__ . '/vendor/autoload.php';
-
-if (file_exists(__DIR__ . '/config_secrets.php')) {
-    require_once __DIR__ . '/config_secrets.php';
+if (file_exists(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
 }
+require_once __DIR__ . '/env_config.php';
 
 /**
  * Send a transactional email via Brevo SMTP.
@@ -70,7 +69,7 @@ function sendNewMessageNotification(
         : $message_preview;
     $safe_preview = nl2br(htmlspecialchars($trimmed, ENT_QUOTES, 'UTF-8'));
 
-    $base_url = defined('APP_BASE_URL') ? rtrim(APP_BASE_URL, '/') : 'http://localhost/hive';
+    $base_url = hive_base_url();
     $chat_url = $base_url . '/chat.php?thread_id=' . $thread_id;
 
     $subject = "New message from {$sender_name} regarding {$listing_title} — HIVE";

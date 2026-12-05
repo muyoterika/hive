@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
 import ChatPanel from "../../components/ChatPanel";
 import ConversationList from "../../components/ConversationList";
 import { findNavItem, canUserAccess } from "../../config/navItems";
 import { useSession } from "../../context/session";
-import { fetchConversations, sendMessage } from "../../services/mockApi";
-import { markThreadRead, sortThreads } from "../../utils/conversationHelpers";
+import { useMessages } from "../../context/messages";
+import { startConversation } from "../../services/mockApi";
+import { countUnread, sortThreads } from "../../utils/conversationHelpers";
 
 // "Laptop or bigger" screen (same breakpoint as Tailwind's "lg").
 function isLaptopOrBigger() {
@@ -18,68 +19,65 @@ const MESSAGING_NEEDS_VERIFICATION = true;
 
 export default function Messages() {
   const { user } = useSession();
+  const {
+    threads: rawThreads,
+    isLoading,
+    markAsRead,
+    sendThreadMessage,
+    addLocalThread,
+  } = useMessages();
   const location = useLocation();
   const navigate = useNavigate();
 
   const processedBeestieRef = useRef(null);
-
-  const [loaded, setLoaded] = useState({ userId: null, threads: [] });
-  const [activeId, setActiveId] = useState(null);
+  const [selection, setSelection] = useState({
+    userId: null,
+    threadId: undefined,
+  });
 
   const headerRef = useRef(null);
   const moveFocusRef = useRef(false);
 
-  // Load conversations for the current user.
+  const threads = useMemo(() => sortThreads(rawThreads), [rawThreads]);
+
+  const activeId =
+    selection.userId === user.id && selection.threadId !== undefined
+      ? selection.threadId
+      : !isLoading && threads.length > 0 && isLaptopOrBigger()
+        ? threads[0].id
+        : null;
+
+  const activeThread = threads.find((thread) => thread.id === activeId) ?? null;
+  const activeUnreadCount = activeThread
+    ? countUnread(activeThread, user.id)
+    : 0;
+
+  // Immediately mark incoming messages as read whenever a thread is open/viewed.
   useEffect(() => {
-    let cancelled = false;
+    if (activeThread && activeUnreadCount > 0) {
+      markAsRead(activeThread.id);
+    }
+  }, [activeThread, activeUnreadCount, markAsRead]);
 
-    fetchConversations(user.id).then((threads) => {
-      if (cancelled) return;
-
-      const first = sortThreads(threads)[0];
-      const openFirst = Boolean(first) && isLaptopOrBigger();
-
-      setLoaded({
-        userId: user.id,
-        threads: openFirst
-          ? markThreadRead(threads, first.id, user.id)
-          : threads,
-      });
-
-      setActiveId(openFirst ? first.id : null);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user.id]);
-
-  // Open the selected Beestie conversation.
+  // Open the selected Beestie conversation when navigated from Beestie Hub.
   useEffect(() => {
     const beestie = location.state?.beestie;
-
-    if (!beestie || loaded.userId !== user.id) return;
-
-    // Avoid processing the same navigation request twice.
+    if (!beestie || isLoading) return;
     if (processedBeestieRef.current === beestie.userId) return;
 
     processedBeestieRef.current = beestie.userId;
 
-    // Check whether a Beestie conversation already exists.
-    const existingThread = loaded.threads.find(
+    const existingThread = threads.find(
       (thread) =>
         !thread.listingId && thread.participantIds.includes(beestie.userId),
     );
 
     if (existingThread) {
-      setLoaded((previous) => ({
-        ...previous,
-        threads: markThreadRead(previous.threads, existingThread.id, user.id),
-      }));
-
-      setActiveId(existingThread.id);
+      markAsRead(existingThread.id);
+      Promise.resolve().then(() => {
+        setSelection({ userId: user.id, threadId: existingThread.id });
+      });
     } else {
-      // Create a temporary conversation for the UI.
       const newThread = {
         id: `local-beestie-${beestie.userId}`,
         listingId: null,
@@ -104,15 +102,13 @@ export default function Messages() {
         messages: [],
       };
 
-      setLoaded((previous) => ({
-        ...previous,
-        threads: [newThread, ...previous.threads],
-      }));
-
-      setActiveId(newThread.id);
+      addLocalThread(newThread);
+      startConversation({ otherUserId: beestie.userId });
+      Promise.resolve().then(() => {
+        setSelection({ userId: user.id, threadId: newThread.id });
+      });
     }
 
-    // Clear navigation state after handling the selected Beestie.
     navigate(location.pathname, {
       replace: true,
       state: null,
@@ -121,9 +117,16 @@ export default function Messages() {
     location.state,
     location.pathname,
     navigate,
-    loaded.userId,
-    loaded.threads,
+    isLoading,
+    threads,
     user.id,
+    user.name,
+    user.username,
+    user.role,
+    user.isVerified,
+    user.avatarKey,
+    markAsRead,
+    addLocalThread,
   ]);
 
   // Move keyboard focus when a conversation is selected.
@@ -135,52 +138,25 @@ export default function Messages() {
     moveFocusRef.current = false;
   }, [activeId]);
 
-  const isLoading = loaded.userId !== user.id;
-  const threads = isLoading ? [] : sortThreads(loaded.threads);
-  const activeThread = threads.find((thread) => thread.id === activeId) ?? null;
-
   const canMessage = !MESSAGING_NEEDS_VERIFICATION || user.isVerified !== false;
-
   const canOpenBeestieFinder = canUserAccess(user, findNavItem("beesties"));
 
   function handleSelect(threadId) {
     moveFocusRef.current = true;
-
-    setLoaded((previous) => ({
-      ...previous,
-      threads: markThreadRead(previous.threads, threadId, user.id),
-    }));
-
-    setActiveId(threadId);
+    markAsRead(threadId);
+    setSelection({ userId: user.id, threadId });
   }
 
   function handleSend(text) {
-    const message = {
-      id: `local-${Date.now()}`,
-      senderId: user.id,
-      text,
-      sentAt: new Date().toISOString(),
-      isRead: true,
-    };
-
-    setLoaded((previous) => ({
-      ...previous,
-      threads: previous.threads.map((thread) =>
-        thread.id === activeId
-          ? { ...thread, messages: [...thread.messages, message] }
-          : thread,
-      ),
-    }));
-
-    // BACKEND PLACEHOLDER: connect this to the real messaging API.
-    sendMessage({ threadId: activeId, text });
+    if (!activeId) return;
+    sendThreadMessage(activeId, text);
   }
 
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-hidden lg:px-8 lg:pt-4 lg:pb-20">
       <h1 className="sr-only">Messages</h1>
 
-      <div className="grid h-[calc(100svh-8rem)] min-h-128 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)] lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="grid h-[calc(100svh-8rem)] min-h-128 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)] lg:h-full lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <section
           aria-label="Conversation list"
           className={`min-h-0 flex-col border-[#D3AF85]/40 lg:flex lg:border-r ${
@@ -192,6 +168,7 @@ export default function Messages() {
             isLoading={isLoading}
             activeId={activeId}
             viewerId={user.id}
+            canOpenBeestieFinder={canOpenBeestieFinder}
             onSelect={handleSelect}
           />
         </section>
@@ -208,11 +185,10 @@ export default function Messages() {
               thread={activeThread}
               viewer={user}
               canMessage={canMessage}
-              canOpenBeestieFinder={canOpenBeestieFinder}
               onSend={handleSend}
               onBack={() => {
                 moveFocusRef.current = false;
-                setActiveId(null);
+                setSelection({ userId: user.id, threadId: null });
               }}
               headerRef={headerRef}
             />
@@ -231,6 +207,6 @@ export default function Messages() {
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }

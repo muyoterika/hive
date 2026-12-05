@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MessageSquare } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import bee from "../assets/bee.svg";
 import EmptyState from "./EmptyState";
 import PersonAvatar from "./PersonAvatar";
@@ -13,6 +13,7 @@ import {
   getPreview,
   isBeestieThread,
 } from "../utils/conversationHelpers";
+import { playButtonSound } from "../utils/buttonSound";
 
 function ListSkeleton() {
   return (
@@ -39,10 +40,24 @@ export default function ConversationList({
   isLoading,
   activeId,
   viewerId,
+  canOpenBeestieFinder = false,
   onSelect,
 }) {
   return (
     <>
+      {canOpenBeestieFinder && (
+        <div className="border-b border-[#D3AF85]/40 px-4 py-3">
+          <Link
+            to="/beesties"
+            onClick={playButtonSound}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#E59312] px-5 font-manrope text-sm font-bold text-[#1A141A] transition-colors hover:bg-[#F4B315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Beestie Finder</span>
+          </Link>
+        </div>
+      )}
+
       <h2 className="border-b border-[#D3AF85]/40 px-4 py-4 font-barlow text-lg font-bold text-[#1A141A]">
         Conversations{isLoading ? "" : ` (${threads.length})`}
       </h2>
@@ -91,10 +106,18 @@ export default function ConversationList({
                         : "border-l-transparent"
                     }`}
                   >
-                    <PersonAvatar
-                      avatarKey={other.avatarKey}
-                      name={other.name}
-                    />
+                    <span className="relative shrink-0">
+                      <PersonAvatar
+                        avatarKey={other.avatarKey}
+                        name={other.name}
+                      />
+                      {unread > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-red-500 ring-2 ring-[#FFFCF5]"
+                        />
+                      )}
+                    </span>
 
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">

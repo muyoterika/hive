@@ -73,6 +73,7 @@ export default function HiveFilters({
   onApply,
   onReset,
   error,
+  embedded = false,
 }) {
   function handleSubmit(event) {
     event.preventDefault();
@@ -90,11 +91,27 @@ export default function HiveFilters({
       onSubmit={handleSubmit}
       noValidate
       aria-label="Filter hives"
-      className="flex flex-col gap-4 rounded-2xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)]"
+      className={
+        embedded
+          ? "flex h-full min-h-0 flex-col"
+          : "flex flex-col rounded-2xl border border-[#D3AF85] bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)]"
+      }
     >
-      <h2 className="font-barlow text-xl font-bold text-[#1A141A]">
-        Filter Hives
-      </h2>
+      {!embedded && (
+        <div className="sticky top-0 z-10 shrink-0 rounded-t-2xl border-b border-[#D3AF85] bg-[#FFF3D0] px-4 py-3 text-center">
+          <h2 className="font-barlow text-xl font-bold text-[#70420F]">
+            Filter Hives
+          </h2>
+        </div>
+      )}
+
+      <div
+        className={
+          embedded
+            ? "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 [scrollbar-gutter:stable]"
+            : "flex flex-col gap-4 p-4"
+        }
+      >
 
       <SelectField
         id="filter-location"
@@ -226,8 +243,15 @@ export default function HiveFilters({
         selected={values.houseRules}
         onToggle={(option) => onToggle("houseRules", option)}
       />
+      </div>
 
-      <div className="flex gap-2 pt-1">
+      <div
+        className={
+          embedded
+            ? "flex shrink-0 gap-2 border-t border-[#D3AF85]/50 bg-[#FFFCF5] px-4 py-3"
+            : "flex gap-2 border-t border-[#D3AF85]/40 px-4 py-3"
+        }
+      >
         <HiveButton type="submit" marginTop={false}>
           Apply
         </HiveButton>

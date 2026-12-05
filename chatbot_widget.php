@@ -27,46 +27,127 @@ if (empty($_SESSION['buzzbot_csrf_token'])) {
     $_SESSION['buzzbot_csrf_token'] = bin2hex(random_bytes(32));
 }
 $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
+
+$buzzbot_user_id   = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+$buzzbot_user_code = isset($_SESSION['user_code']) ? (int) $_SESSION['user_code'] : 0;
+$buzzbot_role      = 'guest';
+if ($buzzbot_user_id > 0) {
+    if ($buzzbot_user_code === 3) {
+        $buzzbot_role = 'admin';
+    } elseif ($buzzbot_user_code === 2) {
+        $buzzbot_role = 'keeper';
+        if (isset($can_beestie) && $can_beestie) {
+            $buzzbot_role = 'sharer';
+        } elseif (function_exists('canAccessBeestie') && isset($conn) && $conn instanceof mysqli) {
+            if (canAccessBeestie($conn, $buzzbot_user_id, $buzzbot_user_code)) {
+                $buzzbot_role = 'sharer';
+            }
+        }
+    } elseif ($buzzbot_user_code === 1) {
+        $buzzbot_role = 'seeker';
+    }
+}
+
+$buzzbot_quick_prompts = [
+    'seeker' => [
+        'Rooms under ₱4,000',
+        'How does Find a Beestie work?',
+        'How do I verify my PUP COR?',
+    ],
+    'sharer' => [
+        'Tips for finding a roommate',
+        'How to manage my Sharer listing',
+        'Rooms under ₱4,000',
+    ],
+    'keeper' => [
+        'Tips for pricing my room listing',
+        'How to update listing availability',
+        'How does Keeper ID verification work?',
+    ],
+    'guest' => [
+        'How does HIVE work?',
+        'Available rooms near PUP',
+        'How do I register as a Seeker or Keeper?',
+    ],
+    'admin' => [
+        'Available rooms near PUP',
+        'How does verification work on HIVE?',
+        'How does Find a Beestie work?',
+    ],
+];
+$buzzbot_prompts = $buzzbot_quick_prompts[$buzzbot_role] ?? $buzzbot_quick_prompts['guest'];
 ?>
 
-<!-- HIVE BuzzBot Chat Widget -->
-<div id="buzzbot-widget">
-    <!-- Chat Toggle Button -->
-    <button id="buzzbot-toggle" title="Chat with BuzzBot">
-        <span id="buzzbot-icon">🐝</span>
-        <span id="buzzbot-close" style="display:none;">✕</span>
+<!-- HIVE BuzzBot Unified Docked Chat Widget -->
+<div id="buzzbot-widget" class="buzzbot-docked">
+    <!-- Unified Bottom-Right Oblong Pill Trigger Button -->
+    <button
+        type="button"
+        id="buzzbot-toggle"
+        title="Ask BuzzBot"
+        aria-expanded="false"
+        aria-controls="buzzbot-window"
+    >
+        <svg id="buzzbot-arrow-left" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+        </svg>
+        <span aria-hidden="true">🐝</span>
+        <span class="buzzbot-tab-label">Ask BuzzBot</span>
     </button>
 
-    <!-- Chat Window -->
-    <div id="buzzbot-window" style="display:none;">
-        <div id="buzzbot-header">
-            <div>
-                <strong>🐝 BuzzBot</strong>
-                <span style="font-size:11px; opacity:0.85; margin-left:4px;">HIVE Assistant</span>
-            </div>
-            <button id="buzzbot-clear" title="Clear chat">🗑️</button>
-        </div>
-
-        <div id="buzzbot-messages">
-            <div class="buzzbot-msg bot">
-                <div class="buzzbot-bubble">
-                    Hi there! I'm <strong>BuzzBot</strong> 🐝 — your HIVE assistant!<br><br>
-                    I can help you with:
-                    <ul style="margin:6px 0 0; padding-left:18px;">
-                        <li>Room recommendations by budget or area</li>
-                        <li>How to browse &amp; filter listings</li>
-                        <li>Account registration &amp; verification</li>
-                        <li>How reviews, reporting &amp; chat work</li>
-                    </ul>
-                    What can I help you with today?
+    <!-- Full-Height Page-Fit Slide-Out Side Section -->
+    <div id="buzzbot-panel-clip">
+        <div id="buzzbot-window">
+            <div id="buzzbot-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <strong>🐝 BuzzBot</strong>
+                    <span style="font-size:11px; opacity:0.9;">HIVE Assistant</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <button type="button" id="buzzbot-clear" title="Clear chat" aria-label="Clear chat">🗑️</button>
+                    <button type="button" id="buzzbot-panel-close" title="Close BuzzBot" aria-label="Close BuzzBot">✕</button>
                 </div>
             </div>
-        </div>
 
-        <form id="buzzbot-form">
-            <input type="text" id="buzzbot-input" placeholder="Ask me about HIVE..." autocomplete="off" maxlength="1000">
-            <button type="submit" id="buzzbot-send">➤</button>
-        </form>
+            <div id="buzzbot-messages">
+                <div class="buzzbot-msg bot">
+                    <div class="buzzbot-bubble">
+                        Hi there! I'm <strong>BuzzBot</strong> 🐝 — your HIVE assistant!<br><br>
+                        I can help you with:
+                        <ul style="margin:6px 0 0; padding-left:18px;">
+                            <?php if ($buzzbot_role === 'keeper'): ?>
+                                <li>Pricing, inclusions &amp; posting room listings</li>
+                                <li>Updating occupancy status &amp; managing photos</li>
+                                <li>Keeper ID verification &amp; messaging Seekers</li>
+                                <li>Verified tenant reviews &amp; platform guidelines</li>
+                            <?php elseif ($buzzbot_role === 'sharer'): ?>
+                                <li>Matching with compatible Beestie roommates</li>
+                                <li>Managing your Sharer listing &amp; availability</li>
+                                <li>Room recommendations by budget or area</li>
+                                <li>Verification, messaging &amp; reviews on HIVE</li>
+                            <?php else: ?>
+                                <li>Room recommendations by budget or area</li>
+                                <li>How to browse &amp; filter Hives Hub listings</li>
+                                <li>Finding roommates with Find a Beestie!</li>
+                                <li>PUP COR verification, messaging &amp; reviews</li>
+                            <?php endif; ?>
+                        </ul>
+                        <div class="buzzbot-quick-chips">
+                            <?php foreach ($buzzbot_prompts as $qp): ?>
+                                <button type="button" class="buzzbot-quick-chip" data-prompt="<?= htmlspecialchars($qp) ?>">
+                                    <?= htmlspecialchars($qp) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form id="buzzbot-form">
+                <input type="text" id="buzzbot-input" placeholder="Ask me about HIVE..." autocomplete="off" maxlength="1000">
+                <button type="submit" id="buzzbot-send" aria-label="Send message">➤</button>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -254,11 +335,164 @@ $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
 
     /* ── Responsive ──────────────────────────────────── */
     @media (max-width: 480px) {
-        #buzzbot-window {
+        #buzzbot-widget:not(.buzzbot-docked) #buzzbot-window {
             width: calc(100vw - 32px);
             right: -8px;
             bottom: 66px;
             max-height: 70vh;
+        }
+    }
+
+    /* ── Docked Page-Fit Side Section (Unified Across All Pages) ─── */
+    #buzzbot-widget.buzzbot-docked {
+        position: relative;
+        bottom: auto;
+        right: auto;
+        height: 100%;
+        flex-shrink: 0;
+        display: flex;
+        z-index: 30;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-toggle {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        top: auto;
+        left: auto;
+        z-index: 50;
+        width: auto;
+        height: auto;
+        border-radius: 9999px;
+        border: 1px solid #B8750D;
+        background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312);
+        color: #1A141A;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 700;
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        box-shadow: 0 4px 16px rgba(66, 55, 56, 0.22);
+        transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+    }
+    #buzzbot-widget.buzzbot-docked .buzzbot-tab-label {
+        writing-mode: horizontal-tb;
+        transform: none;
+        letter-spacing: normal;
+    }
+    #buzzbot-widget.buzzbot-docked #buzzbot-toggle:hover {
+        transform: none;
+        filter: brightness(1.05);
+        box-shadow: 0 6px 20px rgba(66, 55, 56, 0.26);
+    }
+    #buzzbot-widget.buzzbot-docked.is-open #buzzbot-toggle {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+    }
+
+    .buzzbot-quick-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+    }
+    .buzzbot-quick-chip {
+        border: 1px solid rgba(211, 175, 133, 0.8);
+        background: #FFF9E8;
+        color: #70420F;
+        border-radius: 9999px;
+        padding: 5px 10px;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .buzzbot-quick-chip:hover {
+        background: #FFF0A6;
+        border-color: #E59312;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-panel-clip {
+        width: 0;
+        height: 100%;
+        overflow: hidden;
+        transition: width 0.3s ease;
+    }
+    #buzzbot-widget.buzzbot-docked.is-open #buzzbot-panel-clip {
+        width: 360px;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-window {
+        position: static;
+        width: 360px;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+        border: none;
+        border-left: 1px solid #d6cbbd;
+        box-shadow: none;
+        background: #FFFCF5;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-header {
+        flex-shrink: 0;
+        background: #E59312;
+        color: #1A141A;
+    }
+    #buzzbot-widget.buzzbot-docked #buzzbot-clear,
+    #buzzbot-widget.buzzbot-docked #buzzbot-panel-close {
+        background: none;
+        border: none;
+        color: #1A141A;
+        cursor: pointer;
+        font-size: 16px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        opacity: 0.85;
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    #buzzbot-widget.buzzbot-docked #buzzbot-clear:hover,
+    #buzzbot-widget.buzzbot-docked #buzzbot-panel-close:hover {
+        background: rgba(26, 20, 26, 0.1);
+        opacity: 1;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-messages {
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: #FFF9E8;
+    }
+
+    #buzzbot-widget.buzzbot-docked #buzzbot-form {
+        flex-shrink: 0;
+        background: #FFFCF5;
+    }
+
+    @media (max-width: 1023px) {
+        #buzzbot-widget.buzzbot-docked {
+            position: fixed;
+            top: 65px;
+            bottom: 0;
+            right: 0;
+            height: auto;
+            z-index: 60;
+        }
+        #buzzbot-widget.buzzbot-docked.is-open #buzzbot-panel-clip {
+            width: min(360px, 100vw);
+        }
+        #buzzbot-widget.buzzbot-docked #buzzbot-window {
+            width: min(360px, 100vw);
+            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
         }
     }
 </style>
@@ -275,27 +509,73 @@ $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
     var isSending = false;
     var lastSendTime = 0;
 
-    var toggle   = document.getElementById('buzzbot-toggle');
-    var icon     = document.getElementById('buzzbot-icon');
-    var closeBtn = document.getElementById('buzzbot-close');
-    var chatWin  = document.getElementById('buzzbot-window');
-    var messages = document.getElementById('buzzbot-messages');
-    var form     = document.getElementById('buzzbot-form');
-    var input    = document.getElementById('buzzbot-input');
-    var sendBtn  = document.getElementById('buzzbot-send');
-    var clearBtn = document.getElementById('buzzbot-clear');
+    var widget     = document.getElementById('buzzbot-widget');
+    var panelClip  = document.getElementById('buzzbot-panel-clip');
+    var toggle     = document.getElementById('buzzbot-toggle');
+    var icon       = document.getElementById('buzzbot-icon');
+    var closeBtn   = document.getElementById('buzzbot-close');
+    var arrowLeft  = document.getElementById('buzzbot-arrow-left');
+    var arrowRight = document.getElementById('buzzbot-arrow-right');
+    var panelClose = document.getElementById('buzzbot-panel-close');
+    var chatWin    = document.getElementById('buzzbot-window');
+    var messages   = document.getElementById('buzzbot-messages');
+    var form       = document.getElementById('buzzbot-form');
+    var input      = document.getElementById('buzzbot-input');
+    var sendBtn    = document.getElementById('buzzbot-send');
+    var clearBtn   = document.getElementById('buzzbot-clear');
 
     if (!form || !input) return;
 
-    // Toggle Chat Window
-    toggle.addEventListener('click', function() {
-        isOpen = !isOpen;
-        chatWin.style.display = isOpen ? 'flex' : 'none';
-        icon.style.display    = isOpen ? 'none' : 'inline';
-        closeBtn.style.display = isOpen ? 'inline' : 'none';
+    var isDocked = widget && widget.classList.contains('buzzbot-docked');
+    if (isDocked && panelClip) {
+        panelClip.inert = true;
+    }
+
+    function setOpenState(open) {
+        isOpen = open;
+        if (isDocked) {
+            widget.classList.toggle('is-open', isOpen);
+            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            toggle.setAttribute('aria-hidden', isOpen ? 'true' : 'false');
+            toggle.tabIndex = isOpen ? -1 : 0;
+            if (panelClip) panelClip.inert = !isOpen;
+        } else {
+            chatWin.style.display = isOpen ? 'flex' : 'none';
+            if (icon) icon.style.display = isOpen ? 'none' : 'inline';
+            if (closeBtn) closeBtn.style.display = isOpen ? 'inline' : 'none';
+        }
         if (isOpen) {
             input.focus();
             scrollToBottom();
+        }
+    }
+
+    // Quick-prompt chips
+    messages.addEventListener('click', function(e) {
+        var chip = e.target.closest('.buzzbot-quick-chip');
+        if (!chip || isSending) return;
+        var prompt = chip.getAttribute('data-prompt') || '';
+        if (!prompt) return;
+        input.value = prompt;
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    });
+
+    // Toggle Chat Window
+    toggle.addEventListener('click', function() {
+        setOpenState(!isOpen);
+    });
+
+    if (panelClose) {
+        panelClose.addEventListener('click', function() {
+            setOpenState(false);
+            if (toggle) toggle.focus();
+        });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && isOpen) {
+            setOpenState(false);
+            if (toggle) toggle.focus();
         }
     });
 

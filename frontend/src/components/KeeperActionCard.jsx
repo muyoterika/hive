@@ -49,10 +49,10 @@ export default function KeeperActionCard({ listing }) {
   return (
     <section
       aria-labelledby="keeper-card-title"
-      className="rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-5"
+      className="rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-3.5 shadow-[0_8px_24px_rgba(66,55,56,0.08)]"
     >
       {/* Price */}
-      <p className="font-barlow text-3xl font-extrabold text-[#C46F00]">
+      <p className="font-barlow text-2xl font-extrabold text-[#C46F00] xl:text-3xl">
         {formatPesoWhole(listing.monthlyRent)}{" "}
         <span className="font-manrope text-sm font-medium text-[#5A5248]">
           / month
@@ -66,19 +66,19 @@ export default function KeeperActionCard({ listing }) {
       )}
 
       {/* Keeper info */}
-      <div className="mt-4 border-t border-[#D3AF85]/40 pt-4">
+      <div className="mt-2.5 border-t border-[#D3AF85]/40 pt-2.5">
         <h2
           id="keeper-card-title"
-          className="font-manrope text-xs font-bold uppercase tracking-wide text-[#8A7C76]"
+          className="font-manrope text-[11px] font-bold uppercase tracking-wide text-[#8A7C76]"
         >
           Posted by Keeper
         </h2>
 
-        <p className="mt-1 wrap-break-word font-barlow text-lg font-bold text-[#1A141A]">
+        <p className="mt-0.5 wrap-break-word font-barlow text-base font-bold text-[#1A141A]">
           {keeper.name}
         </p>
 
-        <div className="mt-1.5">
+        <div className="mt-1">
           {keeper.isVerified ? (
             <Tag tone="green">ID Verified Keeper</Tag>
           ) : (
@@ -89,7 +89,7 @@ export default function KeeperActionCard({ listing }) {
           )}
         </div>
 
-        <p className="mt-2 flex items-center gap-1.5 font-manrope text-sm text-[#423738]">
+        <p className="mt-1.5 flex items-center gap-1.5 font-manrope text-xs text-[#423738] sm:text-sm">
           <Phone size={14} aria-hidden="true" className="shrink-0" />
           <span>
             Contact: <span className="font-semibold">{keeper.contactNo}</span>
@@ -98,13 +98,14 @@ export default function KeeperActionCard({ listing }) {
       </div>
 
       {/* Main action */}
-      <div className="mt-4">
+      <div className="mt-3">
         {isOwner ? (
           <HiveButton
             as={Link}
             to="/my-listings"
             onClick={playButtonSound}
             marginTop={false}
+            className="h-10! text-sm"
           >
             Manage My Listing
           </HiveButton>
@@ -115,6 +116,7 @@ export default function KeeperActionCard({ listing }) {
               onClick={handleInquire}
               marginTop={false}
               disabled={isOpening}
+              className="h-10! text-sm"
             >
               {isOpening ? (
                 <>
@@ -141,7 +143,7 @@ export default function KeeperActionCard({ listing }) {
             {showMessagingNotice && (
               <p
                 role="status"
-                className="mt-3 rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]"
+                className="mt-2 rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] px-3 py-2 font-manrope text-xs leading-4 text-[#8E5915]"
               >
                 <span className="font-bold">Placeholder:</span> Messaging is
                 coming in Phase 5. This button will open a chat with{" "}

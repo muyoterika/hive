@@ -114,11 +114,11 @@ export default function Login() {
           </div>
         }
       >
-        <form onSubmit={handleLogin} noValidate className="flex flex-col gap-5">
+        <form onSubmit={handleLogin} noValidate className="flex flex-col gap-4">
           <AuthInput
             label="Username or Email"
             name="username"
-            placeholder="e.g., hive_user@gmail.com"
+            placeholder="e.g. hive_user@gmail.com"
             autoComplete="username"
             error={errors.username}
           />
@@ -145,7 +145,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => setShowForgotPassword(true)}
-              className="font-semibold text-[#8E5915] transition-colors hover:text-[#E59312]"
+              className="font-semibold text-[#8E5915] underline transition-colors hover:text-[#E59312]"
             >
               Forgot password?
             </button>
@@ -159,19 +159,24 @@ export default function Login() {
           {turnstileError && (
             <p
               role="alert"
-              className="-mt-3 text-left text-xs font-medium text-red-600"
+              className="-mt-2 text-left text-xs font-medium text-red-600"
             >
               {turnstileError}
             </p>
           )}
 
           {loginError && (
-            <p role="alert" className="-mt-2 text-sm font-medium text-red-600">
+            <p role="alert" className="-mt-1.5 text-sm font-medium text-red-600">
               {loginError}
             </p>
           )}
 
-          <HiveButton type="submit" raised disabled={isLoading}>
+          <HiveButton
+            type="submit"
+            raised
+            disabled={isLoading}
+            className="rounded-full!"
+          >
             {isLoading ? (
               <>
                 <LoaderCircle className="h-5 w-5 animate-spin" />

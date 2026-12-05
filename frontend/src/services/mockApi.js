@@ -29,6 +29,13 @@ export async function sendMessage({ threadId, text }) {
   return { ok: true };
 }
 
+// BACKEND PLACEHOLDER: mark incoming messages in a thread as read (is_read = true / read_at = now()).
+export async function markConversationRead(threadId) {
+  void threadId;
+  await fakeDelay(100);
+  return { ok: true };
+}
+
 // ----- Settings -----
 
 // Backend table user: first_name, last_name, sex are the editable fields.

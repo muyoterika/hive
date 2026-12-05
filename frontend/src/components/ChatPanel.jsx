@@ -14,6 +14,9 @@ import {
 } from "../utils/conversationHelpers";
 import { playButtonSound } from "../utils/buttonSound";
 
+const headerActionClass =
+  "inline-flex shrink-0 items-center justify-center rounded-full border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-4 py-2 font-manrope text-xs font-semibold whitespace-nowrap text-[#1C1917] shadow-[0_2px_10px_rgba(229,147,18,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 sm:px-6 sm:py-2.5 sm:text-sm";
+
 function MessageBubble({ message, isMine }) {
   return (
     <div className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
@@ -37,13 +40,11 @@ function MessageBubble({ message, isMine }) {
 //   thread     - the open conversation
 //   viewer     - the logged-in user
 //   canMessage - false when the account is not verified yet
-//   canOpenBeestieFinder - show the "Beestie Finder" button
 //   headerRef  - lets the page move keyboard focus here
 export default function ChatPanel({
   thread,
   viewer,
   canMessage,
-  canOpenBeestieFinder,
   onSend,
   onBack,
   headerRef,
@@ -77,66 +78,63 @@ export default function ChatPanel({
   return (
     <>
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-[#D3AF85]/40 px-4 py-3">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to conversations"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#423738] transition-colors hover:bg-[#FFF3D0] lg:hidden"
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </button>
+      <div className="flex items-center justify-between gap-3 border-b border-[#D3AF85]/40 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to conversations"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#423738] transition-colors hover:bg-[#FFF3D0] lg:hidden"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </button>
 
-        <PersonAvatar avatarKey={other.avatarKey} name={other.name} />
+          <PersonAvatar avatarKey={other.avatarKey} name={other.name} />
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2
-              ref={headerRef}
-              tabIndex={-1}
-              className="font-manrope text-sm font-bold text-[#1A141A]"
-            >
-              {other.name}
-            </h2>
-            <span className="font-manrope text-xs text-[#5A5248]">
-              {beestie ? "Beestie • " : ""}
-              {getRoleText(other)}
-            </span>
-            {other.isVerified && <Tag tone="green">Verified</Tag>}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2
+                ref={headerRef}
+                tabIndex={-1}
+                className="font-manrope text-sm font-bold text-[#1A141A]"
+              >
+                {other.name}
+              </h2>
+              <span className="font-manrope text-xs text-[#5A5248]">
+                {beestie ? "Beestie • " : ""}
+                {getRoleText(other)}
+              </span>
+              {other.isVerified && <Tag tone="green">Verified</Tag>}
+            </div>
+
+            <p className="mt-0.5 flex items-center gap-1 truncate font-manrope text-xs font-bold text-[#8E5915]">
+              {beestie ? (
+                <>
+                  <img
+                    src={bee}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                  />
+                  Beestie Roommate Match
+                </>
+              ) : (
+                (listing?.title ?? "Listing")
+              )}
+            </p>
           </div>
-
-          <p className="mt-0.5 flex items-center gap-1 truncate font-manrope text-xs font-bold text-[#8E5915]">
-            {beestie ? (
-              <>
-                <img
-                  src={bee}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5"
-                />
-                Beestie Roommate Match
-              </>
-            ) : (
-              (listing?.title ?? "Listing")
-            )}
-          </p>
         </div>
 
-        {beestie && canOpenBeestieFinder && (
-          <Link
-            to="/beesties"
-            className="hidden shrink-0 rounded-xl border border-[#D3AF85] px-3 py-2 font-manrope text-xs font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] sm:inline-block"
-          >
-            Beestie Finder →
-          </Link>
-        )}
         {!beestie && listing && (
-          <Link
-            to={`/hives/${listing.id}`}
-            className="hidden shrink-0 rounded-xl border border-[#D3AF85] px-3 py-2 font-manrope text-xs font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] sm:inline-block"
-          >
-            View Listing →
-          </Link>
+          <div className="flex shrink-0 items-center justify-end">
+            <Link
+              to={`/hives/${listing.id}`}
+              onClick={playButtonSound}
+              className={headerActionClass}
+            >
+              View Listing →
+            </Link>
+          </div>
         )}
       </div>
 

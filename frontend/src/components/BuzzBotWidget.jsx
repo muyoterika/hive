@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, Trash2, X } from "lucide-react";
+import { ChevronLeft, Send, Trash2, X } from "lucide-react";
 import hiveMascot from "../assets/hive-mascot.PNG";
+import { canUserAccess, findNavItem } from "../config/navItems";
+import { useSession } from "../context/session";
 import { clearBuzzBotChat, sendBuzzBotMessage } from "../services/mockApi";
 import { playButtonSound } from "../utils/buttonSound";
 
@@ -13,6 +15,32 @@ const MAX_LENGTH = 1000;
 const CLEARED_TEXT = "Chat cleared! How can I help you with HIVE? 🐝";
 
 const WELCOME_MESSAGE = { id: "welcome", role: "bot", kind: "welcome" };
+
+const ROLE_QUICK_PROMPTS = {
+  seeker: [
+    "Rooms under ₱4,000",
+    "How does Find a Beestie work?",
+    "How do I verify my PUP COR?",
+  ],
+  sharer: [
+    "Tips for finding a roommate",
+    "How to manage my Sharer listing",
+    "Rooms under ₱4,000",
+  ],
+  keeper: [
+    "Tips for pricing my room listing",
+    "How to update listing availability",
+    "How does Keeper ID verification work?",
+  ],
+};
+
+function getBuzzBotPersona(user) {
+  if (!user) return "seeker";
+  if (user.role === "keeper") {
+    return canUserAccess(user, findNavItem("beesties")) ? "sharer" : "keeper";
+  }
+  return "seeker";
+}
 
 function BuzzBotIcon({ className = "" }) {
   return (
@@ -34,7 +62,9 @@ function BuzzBotIcon({ className = "" }) {
   );
 }
 
-function WelcomeContent() {
+function WelcomeContent({ persona, onQuickPrompt }) {
+  const prompts = ROLE_QUICK_PROMPTS[persona] ?? ROLE_QUICK_PROMPTS.seeker;
+
   return (
     <>
       <p>
@@ -42,17 +72,46 @@ function WelcomeContent() {
       </p>
       <p className="mt-2">I can help you with:</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
-        <li>Room recommendations by budget or area</li>
-        <li>How to browse &amp; filter listings</li>
-        <li>Account registration &amp; verification</li>
-        <li>How reviews, reporting &amp; chat work</li>
+        {persona === "keeper" ? (
+          <>
+            <li>Pricing, inclusions &amp; posting room listings</li>
+            <li>Updating room occupancy &amp; managing photos</li>
+            <li>Keeper ID verification &amp; messaging Seekers</li>
+            <li>Verified tenant reviews &amp; platform guidelines</li>
+          </>
+        ) : persona === "sharer" ? (
+          <>
+            <li>Matching with compatible Beestie roommates</li>
+            <li>Managing your Sharer listing &amp; availability</li>
+            <li>Room recommendations by budget or area</li>
+            <li>Verification, messaging &amp; reviews on HIVE</li>
+          </>
+        ) : (
+          <>
+            <li>Room recommendations by budget or area</li>
+            <li>How to browse &amp; filter Hives Hub listings</li>
+            <li>Finding roommates with Find a Beestie!</li>
+            <li>PUP COR verification, messaging &amp; reviews</li>
+          </>
+        )}
       </ul>
-      <p className="mt-2">What can I help you with today?</p>
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {prompts.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            onClick={() => onQuickPrompt(prompt)}
+            className="rounded-full border border-[#D3AF85]/70 bg-[#FFF9E8] px-2.5 py-1 text-left font-manrope text-[11px] font-semibold text-[#70420F] transition-colors hover:border-[#E59312] hover:bg-[#FFF0A6]"
+          >
+            {prompt}
+          </button>
+        ))}
+      </div>
     </>
   );
 }
 
-function Bubble({ message }) {
+function Bubble({ message, persona, onQuickPrompt }) {
   const isUser = message.role === "user";
 
   return (
@@ -65,7 +124,7 @@ function Bubble({ message }) {
         } ${message.isError ? "italic text-red-700" : ""}`}
       >
         {message.kind === "welcome" ? (
-          <WelcomeContent />
+          <WelcomeContent persona={persona} onQuickPrompt={onQuickPrompt} />
         ) : (
           <span className="whitespace-pre-wrap">{message.text}</span>
         )}
@@ -75,8 +134,10 @@ function Bubble({ message }) {
 }
 
 export default function BuzzBotWidget() {
+  const { user } = useSession();
+  const persona = getBuzzBotPersona(user);
+
   const [isOpen, setIsOpen] = useState(false);
-  const [showGreeting, setShowGreeting] = useState(true);
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [text, setText] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -86,15 +147,6 @@ export default function BuzzBotWidget() {
   const logRef = useRef(null);
   const nextId = useRef(0);
   const chatVersion = useRef(0);
-
-  // Hide the greeting after five seconds.
-  useEffect(() => {
-    const greetingTimer = setTimeout(() => {
-      setShowGreeting(false);
-    }, 10000);
-
-    return () => clearTimeout(greetingTimer);
-  }, []);
 
   function makeMessage(role, messageText, extra = {}) {
     nextId.current += 1;
@@ -132,7 +184,6 @@ export default function BuzzBotWidget() {
 
   function handleToggle() {
     playButtonSound();
-    setShowGreeting(false);
     setIsOpen((open) => !open);
   }
 
@@ -144,10 +195,8 @@ export default function BuzzBotWidget() {
     inputRef.current?.focus();
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    const trimmed = text.trim();
+  async function sendPrompt(rawText) {
+    const trimmed = rawText.trim();
     if (!trimmed || isSending) return;
 
     const version = chatVersion.current;
@@ -179,16 +228,46 @@ export default function BuzzBotWidget() {
     }
   }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    await sendPrompt(text);
+  }
+
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3">
-      {isOpen && (
+    <div className="pointer-events-none fixed bottom-0 right-0 top-16 z-40 flex lg:pointer-events-auto lg:relative lg:bottom-auto lg:right-auto lg:top-auto lg:z-20 lg:h-full lg:shrink-0 [&>*]:pointer-events-auto">
+      {/* Unified Bottom-Right "Ask BuzzBot" Oblong Pill Launcher */}
+      <button
+        ref={launcherRef}
+        type="button"
+        onClick={handleToggle}
+        aria-expanded={isOpen}
+        aria-controls="buzzbot-window"
+        aria-hidden={isOpen}
+        tabIndex={isOpen ? -1 : undefined}
+        className={`fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-4 py-2.5 font-manrope text-sm font-bold text-[#1A141A] shadow-[0_4px_16px_rgba(66,55,56,0.22)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none ${
+          isOpen ? "pointer-events-none translate-y-2 opacity-0" : ""
+        }`}
+      >
+        <ChevronLeft size={16} strokeWidth={2.5} aria-hidden="true" />
+        <BuzzBotIcon className="h-5 w-5 border border-[#FFFCF5]/80" />
+        <span>Ask BuzzBot</span>
+      </button>
+
+      {/* Unified Page-Fit Slide-Out Side Section */}
+      <div
+        id="buzzbot-window"
+        aria-hidden={!isOpen}
+        inert={!isOpen ? "" : undefined}
+        className={`h-full overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none ${
+          isOpen ? "w-[min(22.5rem,calc(100vw-2.5rem))] sm:w-90" : "w-0"
+        }`}
+      >
         <section
-          id="buzzbot-window"
           aria-label="BuzzBot chat"
-          className="flex h-[min(32rem,calc(100svh-6rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-[#D3AF85]/50 bg-[#FFFCF5] shadow-[0_12px_32px_rgba(66,55,56,0.22)] sm:w-96"
+          className="flex h-full w-[min(22.5rem,calc(100vw-2.5rem))] flex-col border-l border-[#D3AF85]/70 bg-[#FFFCF5] shadow-[-8px_0_24px_rgba(66,55,56,0.12)] sm:w-90 lg:shadow-none"
         >
-          {/* Header */}
-          <header className="flex items-center justify-between gap-2 bg-[#E59312] px-4 py-3 text-[#1A141A]">
+          {/* Sticky Header */}
+          <header className="flex shrink-0 items-center justify-between gap-2 bg-[#E59312] px-4 py-3 text-[#1A141A]">
             <div className="flex min-w-0 items-center gap-2.5">
               <BuzzBotIcon className="h-9 w-9 border border-[#FFFCF5]/70" />
               <p className="min-w-0 truncate font-barlow text-lg font-extrabold leading-none">
@@ -199,28 +278,45 @@ export default function BuzzBotWidget() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleClear}
-              aria-label="Clear chat"
-              title="Clear chat"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#1A141A]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A141A]"
-            >
-              <Trash2 size={18} aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleClear}
+                aria-label="Clear chat"
+                title="Clear chat"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#1A141A]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A141A]"
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggle}
+                aria-label="Collapse BuzzBot"
+                title="Close BuzzBot"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#1A141A]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A141A]"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
           </header>
 
-          {/* Messages */}
+          {/* Scrollable Messages */}
           <div
             ref={logRef}
             role="log"
             aria-live="polite"
             aria-label="BuzzBot conversation"
             tabIndex={0}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#FFF9E8]/60 p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8E5915]"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#FFF9E8]/60 p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8E5915] [scrollbar-gutter:stable]"
           >
             {messages.map((message) => (
-              <Bubble key={message.id} message={message} />
+              <Bubble
+                key={message.id}
+                message={message}
+                persona={persona}
+                onQuickPrompt={(prompt) => sendPrompt(prompt)}
+              />
             ))}
 
             {isSending && (
@@ -243,14 +339,14 @@ export default function BuzzBotWidget() {
           </div>
 
           {/* Preview notice */}
-          <p className="border-t border-[#D3AF85]/40 bg-[#FFF9E8] px-3 py-1.5 text-center font-manrope text-[11px] leading-4 text-[#8E5915]">
+          <p className="shrink-0 border-t border-[#D3AF85]/40 bg-[#FFF9E8] px-3 py-1.5 text-center font-manrope text-[11px] leading-4 text-[#8E5915]">
             Preview mode: replies are placeholders until BuzzBot is connected.
           </p>
 
-          {/* Text box */}
+          {/* Pinned Input Bar */}
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-[#D3AF85]/40 p-3"
+            className="flex shrink-0 items-center gap-2 border-t border-[#D3AF85]/40 bg-[#FFFCF5] p-3"
           >
             <label htmlFor="buzzbot-input" className="sr-only">
               Ask BuzzBot about HIVE
@@ -278,43 +374,7 @@ export default function BuzzBotWidget() {
             </button>
           </form>
         </section>
-      )}
-
-      {/* Greeting bubble */}
-      {!isOpen && showGreeting && (
-        <button
-          type="button"
-          onClick={handleToggle}
-          className="relative mr-1 max-w-57.5 rounded-2xl border border-[#D3AF85]/50 bg-[#FFFCF5] px-4 py-3 text-left font-manrope text-sm font-semibold text-[#1A141A] shadow-[0_4px_16px_rgba(66,55,56,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(66,55,56,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2"
-          aria-label="Open BuzzBot: Hi! Do you need assistance?"
-        >
-          Hi! Click me anytime for assistance. I'll{" "}
-          <span className="text-[#E59312]">bee</span> here! 🐝
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-1.5 right-5 h-3 w-3 rotate-45 border-b border-r border-[#D3AF85]/50 bg-[#FFFCF5]"
-          />
-        </button>
-      )}
-
-      {/* floating buzzbot launcher */}
-      <button
-        ref={launcherRef}
-        type="button"
-        onClick={handleToggle}
-        aria-expanded={isOpen}
-        aria-controls="buzzbot-window"
-        className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-3 font-manrope text-xs font-bold text-[#1A141A] transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none"
-      >
-        {isOpen ? (
-          <>
-            <X size={16} aria-hidden="true" />
-            Close chat
-          </>
-        ) : (
-          "Ask BuzzBot"
-        )}
-      </button>
+      </div>
     </div>
   );
 }

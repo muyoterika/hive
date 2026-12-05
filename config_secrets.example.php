@@ -20,4 +20,12 @@ define('SMTP_USER', 'YOUR_BREVO_SMTP_LOGIN@smtp-brevo.com');
 define('SMTP_PASS', 'xsmtpsib-YOUR_BREVO_SMTP_KEY_HERE');
 define('SMTP_FROM_EMAIL', 'YOUR_VERIFIED_SENDER_EMAIL@example.com');
 define('SMTP_FROM_NAME', 'HIVE Student Housing');
-define('APP_BASE_URL', 'http://localhost/hive');
+define('APP_BASE_URL', 'http://localhost:8000');
+
+// Local Database Overrides (optional; Vercel uses environment variables)
+define('DB_HOST', 'localhost');
+define('DB_PORT', 3306);
+define('DB_NAME', 'hive_pup_db');
+define('DB_USER', 'root');
+define('DB_PASS', '');
+define('DB_SSL_MODE', 'disabled');

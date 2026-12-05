@@ -10,9 +10,24 @@ import honeycombBg from "../assets/honeycomb-bg.jpg";
 // The shared frame for every page after login (Seeker AND Keeper).
 export default function AppLayout() {
   const location = useLocation();
+  const isFixedHubLayout = location.pathname === "/hives";
+  const isRoomDetailsLayout = location.pathname.startsWith("/hives/");
+  const isBeestiesLayout = location.pathname === "/beesties";
+  const isPostRoomLayout = location.pathname === "/post-room";
+  const isMyListingsLayout = location.pathname === "/my-listings";
+  const isSettingsLayout = location.pathname === "/settings";
+  const isMessagesLayout = location.pathname === "/messages";
+  const usesDockedShell =
+    isFixedHubLayout ||
+    isRoomDetailsLayout ||
+    isBeestiesLayout ||
+    isPostRoomLayout ||
+    isMyListingsLayout ||
+    isSettingsLayout ||
+    isMessagesLayout;
 
   return (
-    <div className="relative flex min-h-svh flex-col overflow-x-clip bg-[#FFF9E8] font-manrope text-[#1A141A]">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip bg-[#FFF6DE] font-manrope text-[#1A141A] lg:h-dvh lg:overflow-hidden">
       {/* skip link for keyboard users */}
       <a
         href="#main-content"
@@ -36,21 +51,35 @@ export default function AppLayout() {
 
       <Navbar />
 
-      <main
-        id="main-content"
-        className="relative z-10 mx-auto min-h-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
-      >
-        {/* The Navbar stays visible while a page downloads or if it fails.
-            key={pathname} clears an old error when you go to another page. */}
-        <RouteErrorBoundary key={location.pathname}>
-          <Suspense fallback={<PageLoader label="Loading page..." />}>
-            <Outlet />
-          </Suspense>
-        </RouteErrorBoundary>
-      </main>
+      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col lg:flex-row lg:overflow-hidden">
+        <main
+          id="main-content"
+          className={`min-h-0 w-full flex-1 ${
+            usesDockedShell
+              ? "mx-0 max-w-none px-0 py-0 lg:flex lg:flex-col lg:overflow-hidden"
+              : "lg:overflow-y-auto lg:overscroll-contain"
+          }`}
+        >
+          <div
+            className={
+              usesDockedShell
+                ? "contents"
+                : "mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8"
+            }
+          >
+            {/* The Navbar stays visible while a page downloads or if it fails.
+                key={pathname} clears an old error when you go to another page. */}
+            <RouteErrorBoundary key={location.pathname}>
+              <Suspense fallback={<PageLoader label="Loading page..." />}>
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
+        </main>
 
-      {/* BuzzBot chat widget: shown on every page after login */}
-      <BuzzBotWidget />
+        {/* Single unified page-fit BuzzBot drawer across all authenticated pages */}
+        <BuzzBotWidget />
+      </div>
 
       {/* TEMPORARY dev tool – delete this line when real login exists */}
       <DevRoleSwitcher />

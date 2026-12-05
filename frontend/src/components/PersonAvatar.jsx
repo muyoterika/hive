@@ -22,10 +22,12 @@ function getInitials(name = "") {
     .join("");
 }
 
-export default function PersonAvatar({ avatarKey, name, size = 44 }) {
-  const image = avatarKey
-    ? AVATARS.find((avatar) => avatar.id === avatarKey)?.src
-    : null;
+export default function PersonAvatar({ src, avatarKey, name, size = 44 }) {
+  const image =
+    src ||
+    (avatarKey
+      ? AVATARS.find((avatar) => avatar.id === avatarKey)?.src
+      : null);
   const emoji = avatarKey ? AVATAR_EMOJI[avatarKey] : null;
 
   return (
